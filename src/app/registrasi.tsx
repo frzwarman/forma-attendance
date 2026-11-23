@@ -36,7 +36,11 @@ export default function Registrasi() {
   // After one failed attempt the page goes on without it, keeping every check-in on this phone.
   const sessionKnown = session.isSuccess || session.failureCount > 0;
   const live = entries.filter((entry) => inSession(entry.at, session.data));
-  const mode = view === "checkedIn" && (!sessionKnown || live.length) ? "checkedIn" : "form";
+  // The check-in made on this page counts too: checking in again under another name than the one stored
+  // for that number brings no check-out code, so nothing is kept on the phone, yet it is a check-in.
+  const [checkedInAt, setCheckedInAt] = useState<string>();
+  const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
+  const mode = view === "checkedIn" && (!sessionKnown || here) ? "checkedIn" : "form";
   // Moved on to the form while scrolled down the event information: start it at the top.
   useEffect(() => {
     if (mode === "form") toTop();
@@ -46,6 +50,7 @@ export default function Registrasi() {
     if (details.token) rememberCheckIn({ token: details.token, name: details.name, at: details.at });
     else refreshCheckIn(details.name, details.at);
     setEntries(storedCheckIns());
+    setCheckedInAt(details.at);
     setView("checkedIn");
     setGoodbye(undefined);
     setThanks(details);

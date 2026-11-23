@@ -20,16 +20,19 @@ export function EventGuide() {
   const { mentimeter_url, rundown, speakers, materials } = content;
   const menti = mentimeter_url && isMentimeterUrl(mentimeter_url) ? mentimeter_url : null;
   const sections: ReactNode[] = [];
-  // Lihat CV and the speaker's materials under an opened speaker.
+  // Lihat CV and the speaker's materials under an opened speaker: one per row, so long material titles
+  // wrap left-aligned next to their icon.
   const choice: CSSProperties = {
-    flex: "1 1 140px",
     display: "flex",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+    gap: 10,
     minHeight: 44,
-    padding: "0 16px",
-    borderRadius: 999,
+    // As a button counts it, also for the links: padding inside the 44.
+    boxSizing: "border-box",
+    padding: "10px 14px",
+    borderRadius: 12,
+    textAlign: "left",
+    lineHeight: 1.35,
     border: `1px solid ${c.border}`,
     backgroundColor: c.surface,
     color: c.text,
@@ -114,10 +117,10 @@ export function EventGuide() {
                   </View>
                 </button>
                 {open && (
-                  <div id={`narasumber-${i}`} style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 12px 12px" }}>
+                  <div id={`narasumber-${i}`} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "0 12px 12px" }}>
                     <button type="button" aria-label={`Lihat CV ${speaker.title}`} onClick={() => setCv(speaker)} style={choice}>
                       <FileText size={18} color={c.text} />
-                      Lihat CV
+                      <span style={{ flex: 1 }}>Lihat CV</span>
                     </button>
                     {/* One material shows as Unduh materi; several by their titles. */}
                     {speaker.materials.map((material) => (
@@ -126,10 +129,11 @@ export function EventGuide() {
                         href={material.url}
                         download={material.file_name}
                         aria-label={speaker.materials.length > 1 ? `Unduh materi ${speaker.title}: ${material.title}` : `Unduh materi ${speaker.title}`}
-                        style={{ ...choice, textAlign: "center" }}
+                        style={choice}
                       >
                         <Download size={18} color={c.text} />
-                        {speaker.materials.length > 1 ? material.title : "Unduh materi"}
+                        {/* flex: 1 keeps the icon its size however long the title. */}
+                        <span style={{ flex: 1 }}>{speaker.materials.length > 1 ? material.title : "Unduh materi"}</span>
                       </a>
                     ))}
                   </div>

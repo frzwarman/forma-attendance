@@ -78,6 +78,17 @@ test("someone checking in again (next session) is welcomed, and their one row re
   expect(state.checkins[0].last_checked_in_at).toBeTruthy();
 });
 
+test("checking in again under another name than the stored one still leads to the event information", async ({ page }) => {
+  // The number is already registered as "Budi S.": the RPC sends no check-out code (it would reveal the name).
+  await installSupabaseStub(page, { checkins: [checkInRow({ name: "Budi S.", phone: "081211112222" })] });
+  await page.goto("/registrasi");
+  await fillForm(page);
+  await page.getByRole("button", { name: "Kirim", exact: true }).click();
+  await page.getByRole("button", { name: "Lihat informasi acara", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Informasi acara" })).toBeVisible();
+  await expect(page.getByLabel("Nama", { exact: true })).toHaveCount(0);
+});
+
 test("before the repeat check-in migration, checking in again is still welcomed", async ({ page }) => {
   const state = await installSupabaseStub(page, { legacyCheckIn: true, checkins: [checkInRow({ phone: "081211112222", email: "budi@example.test" })] });
   await page.goto("/registrasi");
