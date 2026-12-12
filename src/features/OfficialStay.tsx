@@ -32,29 +32,52 @@ function Label({ children, color }: { children: string; color?: string }) {
   );
 }
 
-function RoomCard({ official }: { official: Official }) {
+// A label above a value, for the check times and the boarding pass.
+function Cell({ label, value, sub, flex = 1 }: { label: string; value: string; sub?: string; flex?: number }) {
   const c = useTheme();
   return (
-    <Card elevated style={{ padding: 0, overflow: "hidden" }} aria-label="Kamar hotel">
-      <Row style={{ gap: 16, padding: 22, alignItems: "flex-start" }}>
+    <View style={{ flex, minWidth: 96, gap: 2 }}>
+      <Label>{label}</Label>
+      <T size={16} weight="bold" style={{ fontVariant: ["tabular-nums"] }}>
+        {value}
+      </T>
+      {!!sub && (
+        <T size={14} color={c.muted} style={{ fontVariant: ["tabular-nums"] }}>
+          {sub}
+        </T>
+      )}
+    </View>
+  );
+}
+
+// The hotel, the room number large like on a key card, then the check-in and check-out times.
+function RoomCard({ official }: { official: Official }) {
+  const c = useTheme();
+  const { stay } = official;
+  return (
+    <Card elevated style={{ padding: 0, overflow: "hidden" }} aria-label={`${stay.hotel}, kamar ${stay.room}`}>
+      <Row style={{ gap: 16, padding: 22, alignItems: "center" }}>
         <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: c.goldSoft, alignItems: "center", justifyContent: "center" }}>
           <BedDouble size={26} color="#7a5a1f" strokeWidth={2} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <T size={24} weight="extra" accessibilityRole="header">
-            {official.room}
+          <T size={28} weight="extra" accessibilityRole="header">
+            Kamar {stay.room}
           </T>
           <T size={14} color={c.muted}>
-            Kamar hotel atas nama {official.name}
+            {stay.hotel} · atas nama {official.name}
           </T>
         </View>
       </Row>
+      <Row style={{ flexWrap: "wrap", alignItems: "flex-start", rowGap: 14, paddingHorizontal: 22, paddingBottom: 20 }}>
+        <Cell label="Check-in" value={stay.checkIn.day} sub={`${stay.checkIn.time} WIB`} />
+        <Cell label="Check-out" value={stay.checkOut.day} sub={`${stay.checkOut.time} WIB`} />
+      </Row>
       <Row style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingHorizontal: 22, paddingVertical: 14, backgroundColor: c.inputSurface, borderTopWidth: 1, borderColor: c.border }}>
-        <Badge
-          tone={official.smoking ? "gold" : "neutral"}
-          icon={official.smoking ? Cigarette : CigaretteOff}
-          label={official.smoking ? "Kamar merokok" : "Kamar bebas rokok"}
-        />
+        <Row style={{ gap: 6, flexWrap: "wrap" }}>
+          {!!stay.roomType && <Badge label={stay.roomType} />}
+          <Badge tone={stay.smoking ? "gold" : "neutral"} icon={stay.smoking ? Cigarette : CigaretteOff} label={stay.smoking ? "Merokok" : "Bebas rokok"} />
+        </Row>
         <T size={12} color={c.muted}>
           Dapat berubah; tanyakan panitia.
         </T>
@@ -81,14 +104,6 @@ function Port({ airport, align }: { airport: Airport; align: "left" | "right" })
 // below a torn-off line.
 function BoardingPass({ flight, passenger }: { flight: Flight; passenger: string }) {
   const c = useTheme();
-  const cell = (label: string, value: string, flex = 1) => (
-    <View style={{ flex, minWidth: 96, gap: 2 }}>
-      <Label>{label}</Label>
-      <T size={16} weight="bold" style={{ fontVariant: ["tabular-nums"] }}>
-        {value}
-      </T>
-    </View>
-  );
   return (
     <Card
       elevated
@@ -120,9 +135,9 @@ function BoardingPass({ flight, passenger }: { flight: Flight; passenger: string
       </Row>
       <View style={{ borderTopWidth: 2, borderStyle: "dashed", borderColor: c.border, marginHorizontal: 22 }} />
       <Row style={{ flexWrap: "wrap", alignItems: "flex-start", rowGap: 14, padding: 22 }}>
-        {cell("Tanggal", flight.date, 2)}
-        {cell("Berangkat", `${flight.time} WIB`)}
-        {cell("Penumpang", passenger, 3)}
+        <Cell label="Tanggal" value={flight.date} flex={2} />
+        <Cell label="Berangkat" value={`${flight.time} WIB`} />
+        <Cell label="Penumpang" value={passenger} flex={3} />
       </Row>
     </Card>
   );
