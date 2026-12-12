@@ -28,6 +28,7 @@ import { isMentimeterUrl } from "../../domain/mentimeter";
 import { useAdminApi } from "../../services/adminContext";
 import { BUILT_IN_CONTENT, eventObjectUrl, storedEventContent } from "../../services/eventInfo";
 import { useSettings } from "../../services/settings";
+import { OPENING } from "../intro/slides";
 import { useTheme } from "../../theme";
 
 const move = <V,>(items: V[], from: number, to: number) => {
@@ -49,7 +50,7 @@ export function InfoAcara() {
           Info acara
         </T>
         <T size={14} color={c.muted}>
-          Rundown, narasumber, materi, dan tautan Mentimeter yang tampil di HP peserta.
+          Spanduk, rundown, narasumber, materi, dan tautan Mentimeter yang tampil di HP peserta.
         </T>
       </View>
       {isError ? (
@@ -171,6 +172,36 @@ function Editor({ initial }: { initial: EventContent }) {
   const addBox = { padding: 14, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", gap: 4 } as const;
   return (
     <Card style={{ gap: 18, maxWidth: 760 }}>
+      <IconHeading icon={ImagePlus} tone="gold" title="Spanduk acara" description="Gambar teratas di halaman peserta setelah check-in. JPG, PNG, atau WebP, sebaiknya lebar dan mendatar." />
+      <View style={{ gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.ground }}>
+        <img
+          src={draft.banner ? fileUrl(draft.banner.path) : OPENING[0].src()}
+          width={draft.banner?.width ?? OPENING[0].width}
+          height={draft.banner?.height ?? OPENING[0].height}
+          alt={draft.banner ? "Spanduk acara yang diunggah" : "Spanduk bawaan"}
+          style={{ display: "block", width: "100%", maxWidth: 480, height: "auto", borderRadius: 10, border: `1px solid ${c.border}` }}
+        />
+        <Row style={{ gap: 8, flexWrap: "wrap" }}>
+          {draft.banner ? <Badge tone="success" icon={CircleCheck} label="Spanduk diunggah" /> : <Badge label="Spanduk bawaan" />}
+          <FileInput
+            key={`banner-${picks}`}
+            compact
+            label="Spanduk acara (gambar)"
+            buttonLabel={draft.banner ? "Ganti spanduk" : "Unggah spanduk"}
+            icon={Upload}
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(file) =>
+              void upload(file, async (picture) => {
+                const banner = await api.uploadBannerImage(picture);
+                change((d) => ({ ...d, banner }));
+              })
+            }
+          />
+          {!!draft.banner && <Button small variant="ghost" icon={RotateCcw} label="Pakai spanduk bawaan" disabled={locked} onPress={() => change((d) => ({ ...d, banner: null }))} />}
+        </Row>
+      </View>
+      <Divider />
+
       <IconHeading icon={Presentation} tone="navy" title="Mentimeter" description="Salin tautan partisipasi di Mentimeter: Share, tab Participants, lalu Copy." />
       <Field
         label="Tautan Mentimeter"

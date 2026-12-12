@@ -30,7 +30,7 @@ it("reads saved content and trims it", () => {
 
 it("treats anything but an object as nothing saved", () => {
   for (const raw of [null, undefined, "x", 3, []]) assert.equal(parseEventContent(raw), null);
-  assert.deepEqual(parseEventContent({}), { mentimeter_url: null, rundown: [], speakers: [], materials: [] });
+  assert.deepEqual(parseEventContent({}), { mentimeter_url: null, banner: null, rundown: [], speakers: [], materials: [] });
 });
 
 it("drops entries whose files could point elsewhere or are malformed", () => {
@@ -64,4 +64,11 @@ it("resolves bucket paths to public URLs and keeps files built into the site", (
   assert.equal(view.materials[0].url, "https://x.supabase.co/storage/v1/object/public/guestbook-event/materials/p.pdf?download=panduan%20peserta.pdf");
   assert.equal(view.speakers[0].materials[0].url, "https://x.supabase.co/storage/v1/object/public/guestbook-event/materials/a.pdf?download=paparan%20agus.pdf");
   assert.equal(resolveEventContent({ ...parseEventContent(saved)!, rundown: [] }, String).rundown, null);
+});
+
+it("keeps a well-formed banner and resolves it to its public URL", () => {
+  const content = parseEventContent({ banner: { path: "banners/a.jpg", width: 1920, height: 1080 } })!;
+  assert.deepEqual(content.banner, { path: "banners/a.jpg", width: 1920, height: 1080 });
+  assert.equal(resolveEventContent(content, (path) => `https://cdn/${path}`).banner?.src, "https://cdn/banners/a.jpg");
+  assert.equal(parseEventContent({ banner: { path: "//evil.com/x.jpg", width: 10, height: 10 } })!.banner, null);
 });

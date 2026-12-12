@@ -1,31 +1,46 @@
 // Officials whose room (and flight, once known) the page shows after they check in.
 // ponytail: hard-coded list, move to the database if the admin needs to edit it without a deploy.
-export type Official = { name: string; room: string; smoking: boolean; flight?: string };
+export type Airport = { code: string; city: string };
+export type Flight = { code: string; airline: string; date: string; time: string; from: Airport; to: Airport };
+export type Official = { name: string; room: string; smoking: boolean; flight?: Flight };
+
+const AIRLINES: Record<string, string> = { GA: "Garuda Indonesia", ID: "Batik Air", QG: "Citilink", JT: "Lion Air" };
+const CGK = { code: "CGK", city: "Jakarta" };
+const KNO = { code: "KNO", city: "Medan" };
+// Every mock flight leaves Jakarta for Medan on the same day; only the flight and time differ.
+const mock = (code: string, time: string): Flight => ({
+  code,
+  airline: AIRLINES[code.split(" ")[0]] ?? "",
+  date: "Senin, 14 Des 2026",
+  time,
+  from: CGK,
+  to: KNO,
+});
 
 const SR = "Suite Room";
 const S = "Single";
 // [name, room, smoking, flight]. The flights are MOCK data until the real schedule arrives.
 export const OFFICIALS: Official[] = (
   [
-    ["Dr. Ferdinand Eskol Tiar Sirait", SR, true, "GA 180 · Sen 14 Des 2026 · 07.00 CGK → KNO"],
-    ["Dr. La Bayoni", SR, true, "GA 180 · Sen 14 Des 2026 · 07.00 CGK → KNO"],
-    ["Yusti Erlina", SR, false, "GA 182 · Sen 14 Des 2026 · 09.30 CGK → KNO"],
-    ["Dr. Rini Wartini", SR, false, "GA 182 · Sen 14 Des 2026 · 09.30 CGK → KNO"],
-    ["Yuda Setiawan", S, true, "ID 6884 · Sen 14 Des 2026 · 06.15 CGK → KNO"],
-    ["Eliazar Barus", S, false, "ID 6884 · Sen 14 Des 2026 · 06.15 CGK → KNO"],
-    ["Ibrahim Malik Tanjung", S, true, "ID 6884 · Sen 14 Des 2026 · 06.15 CGK → KNO"],
-    ["Maria Amelia Sinaga", S, false, "QG 820 · Sen 14 Des 2026 · 08.05 CGK → KNO"],
-    ["Henry Dwi Prastowo", S, true, "QG 820 · Sen 14 Des 2026 · 08.05 CGK → KNO"],
-    ["Ahmad Thohir", S, true, "QG 820 · Sen 14 Des 2026 · 08.05 CGK → KNO"],
-    ["Iji Jaelani", S, false, "GA 184 · Sen 14 Des 2026 · 11.40 CGK → KNO"],
-    ["Apriyanti Marwah", S, false, "GA 184 · Sen 14 Des 2026 · 11.40 CGK → KNO"],
-    ["Dr. Bachtiar Baetal", S, true, "GA 184 · Sen 14 Des 2026 · 11.40 CGK → KNO"],
-    ["Moh. Sitoh Anang", S, true, "JT 300 · Sen 14 Des 2026 · 05.30 CGK → KNO"],
-    ["Asep Mufti", S, true, "JT 300 · Sen 14 Des 2026 · 05.30 CGK → KNO"],
-    ["Kurniawan", S, true, "JT 300 · Sen 14 Des 2026 · 05.30 CGK → KNO"],
-    ["Arief Rachman Hakim", S, false, "ID 6886 · Sen 14 Des 2026 · 13.20 CGK → KNO"],
-    ["Fathul Andi Rizky Harahap", S, true, "ID 6886 · Sen 14 Des 2026 · 13.20 CGK → KNO"],
-    ["Falcao Silaban", S, true, "ID 6886 · Sen 14 Des 2026 · 13.20 CGK → KNO"],
+    ["Dr. Ferdinand Eskol Tiar Sirait", SR, true, mock("GA 180", "07.00")],
+    ["Dr. La Bayoni", SR, true, mock("GA 180", "07.00")],
+    ["Yusti Erlina", SR, false, mock("GA 182", "09.30")],
+    ["Dr. Rini Wartini", SR, false, mock("GA 182", "09.30")],
+    ["Yuda Setiawan", S, true, mock("ID 6884", "06.15")],
+    ["Eliazar Barus", S, false, mock("ID 6884", "06.15")],
+    ["Ibrahim Malik Tanjung", S, true, mock("ID 6884", "06.15")],
+    ["Maria Amelia Sinaga", S, false, mock("QG 820", "08.05")],
+    ["Henry Dwi Prastowo", S, true, mock("QG 820", "08.05")],
+    ["Ahmad Thohir", S, true, mock("QG 820", "08.05")],
+    ["Iji Jaelani", S, false, mock("GA 184", "11.40")],
+    ["Apriyanti Marwah", S, false, mock("GA 184", "11.40")],
+    ["Dr. Bachtiar Baetal", S, true, mock("GA 184", "11.40")],
+    ["Moh. Sitoh Anang", S, true, mock("JT 300", "05.30")],
+    ["Asep Mufti", S, true, mock("JT 300", "05.30")],
+    ["Kurniawan", S, true, mock("JT 300", "05.30")],
+    ["Arief Rachman Hakim", S, false, mock("ID 6886", "13.20")],
+    ["Fathul Andi Rizky Harahap", S, true, mock("ID 6886", "13.20")],
+    ["Falcao Silaban", S, true, mock("ID 6886", "13.20")],
   ] as const
 ).map(([name, room, smoking, flight]) => ({ name, room, smoking, flight }));
 

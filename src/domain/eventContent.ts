@@ -6,6 +6,8 @@ export type StoredMaterial = { title: string; file_name: string; path: string; s
 export type StoredSpeaker = { name: string; pages: StoredImage[]; profile: StoredImage | null; materials: StoredMaterial[] };
 export type EventContent = {
   mentimeter_url: string | null;
+  // The banner at the top of the page after check-in; null shows the one built into the site.
+  banner: StoredImage | null;
   // Rundown page images; empty hides the section.
   rundown: StoredImage[];
   speakers: StoredSpeaker[];
@@ -18,7 +20,7 @@ export type PagedDoc = { title: string; pages: Page[] };
 // profile: the name-and-photo part of the CV for the opening popup; the first CV page when none is given.
 export type Speaker = PagedDoc & { profile: Page; materials: Material[] };
 export type Material = { title: string; file_name: string; url: string; size: number };
-export type EventView = { mentimeter_url: string | null; rundown: PagedDoc | null; speakers: Speaker[]; materials: Material[] };
+export type EventView = { mentimeter_url: string | null; banner: Page | null; rundown: PagedDoc | null; speakers: Speaker[]; materials: Material[] };
 
 // Letters, digits, "_", "-", "." and single "/" only, so a saved path can never point at another host
 // ("//host/...") or climb out of its folder ("..").
@@ -51,6 +53,7 @@ export function parseEventContent(raw: unknown): EventContent | null {
   const link = text(v.mentimeter_url, 300);
   return {
     mentimeter_url: link || null,
+    banner: image(v.banner),
     rundown: images(v.rundown),
     speakers: list(v.speakers).flatMap((item) => {
       const s = item as Record<string, unknown> | null;
@@ -74,6 +77,7 @@ export function resolveEventContent(content: EventContent, objectUrl: (path: str
   });
   return {
     mentimeter_url: content.mentimeter_url,
+    banner: content.banner ? page(content.banner) : null,
     rundown: content.rundown.length ? { title: "Rundown acara", pages: content.rundown.map(page) } : null,
     speakers: content.speakers.map((s) => ({
       title: s.name,

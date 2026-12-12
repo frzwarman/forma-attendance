@@ -36,17 +36,22 @@ export async function uploadPdfPages(file: File, onProgress: (message: string) =
   );
 }
 
-// The name-and-photo picture for the opening popup.
-export async function uploadProfileImage(file: File): Promise<StoredImage> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Foto profil harus berupa JPG, PNG, atau WebP.");
-  const blob = await compressImage(file, 1240);
+// A picture resized to at most maxWidth and stored as JPEG under folder/.
+async function uploadImage(file: File, folder: string, what: string, maxWidth: number): Promise<StoredImage> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error(`${what} harus berupa JPG, PNG, atau WebP.`);
+  const blob = await compressImage(file, maxWidth);
   const bitmap = await createImageBitmap(blob);
   const image = { width: bitmap.width, height: bitmap.height };
   bitmap.close();
-  const path = `profiles/${crypto.randomUUID()}.jpg`;
+  const path = `${folder}/${crypto.randomUUID()}.jpg`;
   await put(path, blob, "image/jpeg");
   return { path, ...image };
 }
+
+// The name-and-photo picture for the opening popup.
+export const uploadProfileImage = (file: File) => uploadImage(file, "profiles", "Foto profil", 1240);
+// The banner on the page after check-in: wide enough for its small print to stay readable.
+export const uploadBannerImage = (file: File) => uploadImage(file, "banners", "Spanduk", 1920);
 
 export async function uploadMaterial(file: File): Promise<StoredMaterial> {
   checkPdf(file);

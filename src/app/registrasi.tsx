@@ -14,6 +14,7 @@ import { OfficialStay } from "../features/OfficialStay";
 import { ThankYou, type CheckInDetails } from "../features/ThankYou";
 import { refreshCheckIn, rememberCheckIn, storedCheckIns } from "../services/checkout";
 import { inSession, useCurrentSession } from "../services/session";
+import { useEventContent } from "../services/eventInfo";
 import { useFormFields } from "../services/settings";
 import { useTheme } from "../theme";
 
@@ -30,6 +31,7 @@ export default function Registrasi() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const toTop = () => scroll.current?.scrollTo({ y: 0, animated: false });
   const fields = useFormFields();
+  const banner = useEventContent()?.banner;
   // Only check-ins of the session under way count. Once an admin starts the next one (Mulai Sesi 1 or 2),
   // the page moves on to the form, so the attendee checks in again for it; nobody is checked out. A page
   // left open does so when looked at again: the session is asked for again on visibilitychange.
@@ -83,12 +85,12 @@ export default function Registrasi() {
                   aria-label="Informasi acara"
                   style={{ borderRadius: 16, overflow: "hidden", backgroundColor: c.surface, boxShadow: c.shadow }}
                 >
-                  {/* The banner from the opening popup's first slide. */}
+                  {/* The banner the admin uploaded in Info acara, else the one built into the site. */}
                   <img
-                    src={OPENING[0].src()}
-                    width={OPENING[0].width}
-                    height={OPENING[0].height}
-                    alt={OPENING[0].alt}
+                    src={banner?.src ?? OPENING[0].src()}
+                    width={banner?.width ?? OPENING[0].width}
+                    height={banner?.height ?? OPENING[0].height}
+                    alt={banner ? "Spanduk acara" : OPENING[0].alt}
                     style={{ display: "block", width: "100%", height: "auto" }}
                   />
                 </section>
