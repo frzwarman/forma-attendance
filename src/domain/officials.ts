@@ -41,6 +41,9 @@ export const OFFICIALS: Official[] = (
     ["Arief Rachman Hakim", S, false, mock("ID 6886", "13.20")],
     ["Fathul Andi Rizky Harahap", S, true, mock("ID 6886", "13.20")],
     ["Falcao Silaban", S, true, mock("ID 6886", "13.20")],
+    // Added for testing; room and flight are mock data too.
+    ["Ipung", S, false, mock("GA 186", "15.10")],
+    ["Sahril", S, true, mock("QG 822", "16.45")],
   ] as const
 ).map(([name, room, smoking, flight]) => ({ name, room, smoking, flight }));
 

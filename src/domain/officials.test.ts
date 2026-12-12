@@ -12,5 +12,7 @@ it("matches officials however the name is typed", () => {
   assert.equal(findOfficial("fAlCaO sIlAbAn")?.name, "Falcao Silaban");
   assert.equal(findOfficial("  yusti   ERLINA ")?.name, "Yusti Erlina");
   assert.equal(findOfficial("Kurniawan Saputra"), undefined);
+  assert.equal(findOfficial("IPUNG")?.flight?.code, "GA 186");
+  assert.equal(findOfficial("sahril")?.smoking, true);
   assert.equal(findOfficial("Budi"), undefined);
 });
