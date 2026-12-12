@@ -21,6 +21,8 @@ const speaker = (name: string, prefix: string, count: number, height: number, pr
 export const BUILT_IN_CONTENT: EventContent = {
   mentimeter_url: "https://www.menti.com/",
   banner: null,
+  opening: null,
+  closing: null,
   rundown: pages("/rundown/rundown", 2, 1755),
   speakers: [
     speaker("Dr. Agus Canny", "/narasumber/agus-canny", 9, 1605, [820, 310]),

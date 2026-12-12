@@ -8,6 +8,7 @@ import {
   CircleCheck,
   FilePlus,
   FileText,
+  Film,
   ImagePlus,
   Link,
   Presentation,
@@ -22,7 +23,7 @@ import {
 } from "../../components/icons";
 import { FileInput } from "../../components/NativeInput";
 import { Badge, Button, Card, Divider, Field, IconHeading, Row, T } from "../../components/ui";
-import type { EventContent, StoredImage } from "../../domain/eventContent";
+import type { EventContent, StoredImage, StoredSlide } from "../../domain/eventContent";
 import { formatFileSize } from "../../domain/files";
 import { isMentimeterUrl } from "../../domain/mentimeter";
 import { useAdminApi } from "../../services/adminContext";
@@ -50,7 +51,7 @@ export function InfoAcara() {
           Info acara
         </T>
         <T size={14} color={c.muted}>
-          Spanduk, rundown, narasumber, materi, dan tautan Mentimeter yang tampil di HP peserta.
+          Spanduk, slide pembuka, rundown, narasumber, materi, dan tautan Mentimeter yang tampil di HP peserta.
         </T>
       </View>
       {isError ? (
@@ -91,6 +92,87 @@ function Thumb({ image, size = 56 }: { image?: StoredImage; size?: number }) {
         flexShrink: 0,
       }}
     />
+  );
+}
+
+// The opening popup's slides before or after the speakers. null means the built-in ones; adding a slide
+// starts the admin's own list, and "Pakai slide bawaan" goes back.
+function SlideList({
+  title,
+  description,
+  slides,
+  builtIn,
+  locked,
+  pick,
+  onChange,
+  onUpload,
+}: {
+  title: string;
+  description: string;
+  slides: StoredSlide[] | null;
+  builtIn: string;
+  locked: boolean;
+  pick: string;
+  onChange: (slides: StoredSlide[] | null) => void;
+  onUpload: (file: File | null) => void;
+}) {
+  const c = useTheme();
+  return (
+    <>
+      <IconHeading icon={Film} tone="navy" title={title} description={description} />
+      {slides === null ? (
+        <Row style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.ground, flexWrap: "wrap" }}>
+          <Badge label={builtIn} />
+          <Button small variant="ghost" icon={Trash} label="Tanpa slide" disabled={locked} onPress={() => onChange([])} />
+        </Row>
+      ) : (
+        <>
+          {!slides.length && (
+            <T size={14} color={c.muted}>
+              Tidak ada slide di bagian ini.
+            </T>
+          )}
+          {slides.map((slide, i) => (
+            <Row key={`${i}-${slide.path}`} style={{ gap: 10, flexWrap: "wrap", padding: 10, borderRadius: 12, backgroundColor: c.ground }}>
+              <img
+                src={fileUrl(slide.kind === "image" ? slide.path : slide.poster.path)}
+                alt=""
+                style={{ display: "block", width: 120, height: 68, objectFit: "cover", borderRadius: 8, border: `1px solid ${c.border}`, flexShrink: 0 }}
+              />
+              <View style={{ flex: 1, gap: 4, minWidth: 140 }}>
+                <T size={14} weight="semibold">
+                  Slide {i + 1}
+                </T>
+                <Badge icon={slide.kind === "image" ? ImagePlus : Film} label={slide.kind === "image" ? "Gambar" : "Video"} />
+              </View>
+              <Button small variant="ghost" icon={ArrowUp} label="Naik" accessibilityLabel={`Naikkan ${title} slide ${i + 1}`} disabled={locked || i === 0} onPress={() => onChange(move(slides, i, i - 1))} />
+              <Button
+                small
+                variant="ghost"
+                icon={ArrowDown}
+                label="Turun"
+                accessibilityLabel={`Turunkan ${title} slide ${i + 1}`}
+                disabled={locked || i === slides.length - 1}
+                onPress={() => onChange(move(slides, i, i + 1))}
+              />
+              <Button small variant="danger" icon={Trash} label="Hapus" accessibilityLabel={`Hapus ${title} slide ${i + 1}`} disabled={locked} onPress={() => onChange(slides.filter((_, j) => j !== i))} />
+            </Row>
+          ))}
+        </>
+      )}
+      <Row style={{ gap: 8, flexWrap: "wrap" }}>
+        <FileInput
+          key={pick}
+          compact
+          label={`Tambah slide: ${title}`}
+          buttonLabel="Tambah slide"
+          icon={Upload}
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+          onChange={onUpload}
+        />
+        {slides !== null && <Button small variant="ghost" icon={RotateCcw} label="Pakai slide bawaan" disabled={locked} onPress={() => onChange(null)} />}
+      </Row>
+    </>
   );
 }
 
@@ -174,15 +256,27 @@ function Editor({ initial }: { initial: EventContent }) {
     <Card style={{ gap: 18, maxWidth: 760 }}>
       <IconHeading icon={ImagePlus} tone="gold" title="Spanduk acara" description="Gambar teratas di halaman peserta setelah check-in. JPG, PNG, atau WebP, sebaiknya lebar dan mendatar." />
       <View style={{ gap: 12, padding: 12, borderRadius: 12, backgroundColor: c.ground }}>
-        <img
-          src={draft.banner ? fileUrl(draft.banner.path) : OPENING[0].src()}
-          width={draft.banner?.width ?? OPENING[0].width}
-          height={draft.banner?.height ?? OPENING[0].height}
-          alt={draft.banner ? "Spanduk acara yang diunggah" : "Spanduk bawaan"}
-          style={{ display: "block", width: "100%", maxWidth: 480, height: "auto", borderRadius: 10, border: `1px solid ${c.border}` }}
-        />
+        {draft.banner === false ? (
+          <T size={14} color={c.muted}>
+            Tanpa spanduk: halaman peserta langsung menampilkan info acara.
+          </T>
+        ) : (
+          <img
+            src={draft.banner ? fileUrl(draft.banner.path) : OPENING[0].src()}
+            width={draft.banner?.width ?? OPENING[0].width}
+            height={draft.banner?.height ?? OPENING[0].height}
+            alt={draft.banner ? "Spanduk acara yang diunggah" : "Spanduk bawaan"}
+            style={{ display: "block", width: "100%", maxWidth: 480, height: "auto", borderRadius: 10, border: `1px solid ${c.border}` }}
+          />
+        )}
         <Row style={{ gap: 8, flexWrap: "wrap" }}>
-          {draft.banner ? <Badge tone="success" icon={CircleCheck} label="Spanduk diunggah" /> : <Badge label="Spanduk bawaan" />}
+          {draft.banner ? (
+            <Badge tone="success" icon={CircleCheck} label="Spanduk diunggah" />
+          ) : draft.banner === null ? (
+            <Badge label="Spanduk bawaan" />
+          ) : (
+            <Badge tone="gold" label="Tanpa spanduk" />
+          )}
           <FileInput
             key={`banner-${picks}`}
             compact
@@ -197,9 +291,45 @@ function Editor({ initial }: { initial: EventContent }) {
               })
             }
           />
-          {!!draft.banner && <Button small variant="ghost" icon={RotateCcw} label="Pakai spanduk bawaan" disabled={locked} onPress={() => change((d) => ({ ...d, banner: null }))} />}
+          {draft.banner !== null && <Button small variant="ghost" icon={RotateCcw} label="Pakai spanduk bawaan" disabled={locked} onPress={() => change((d) => ({ ...d, banner: null }))} />}
+          {draft.banner !== false && <Button small variant="danger" icon={Trash} label="Hapus spanduk" disabled={locked} onPress={() => change((d) => ({ ...d, banner: false }))} />}
         </Row>
       </View>
+      <Divider />
+
+      <SlideList
+        title="Slide pembuka"
+        description="Tampil sebelum narasumber di popup pembuka. Gambar (JPG, PNG, WebP) atau video tanpa suara (MP4, WebM, hingga 20 MB; sebaiknya di bawah 3 MB agar cepat di HP)."
+        slides={draft.opening}
+        builtIn="Slide bawaan: animasi logo dan spanduk"
+        locked={locked}
+        pick={`opening-${picks}`}
+        onChange={(opening) => change((d) => ({ ...d, opening }))}
+        onUpload={(file) =>
+          void upload(file, async (media) => {
+            setBusy(media.type.startsWith("video/") ? "Mengunggah video…" : "Mengunggah…");
+            const slide = await api.uploadSlide(media);
+            change((d) => ({ ...d, opening: [...(d.opening ?? []), slide] }));
+          })
+        }
+      />
+      <Divider />
+      <SlideList
+        title="Slide penutup"
+        description="Tampil sesudah narasumber; slide terakhir memuat tombol Mulai check-in."
+        slides={draft.closing}
+        builtIn="Slide bawaan: daftar materi"
+        locked={locked}
+        pick={`closing-${picks}`}
+        onChange={(closing) => change((d) => ({ ...d, closing }))}
+        onUpload={(file) =>
+          void upload(file, async (media) => {
+            setBusy(media.type.startsWith("video/") ? "Mengunggah video…" : "Mengunggah…");
+            const slide = await api.uploadSlide(media);
+            change((d) => ({ ...d, closing: [...(d.closing ?? []), slide] }));
+          })
+        }
+      />
       <Divider />
 
       <IconHeading icon={Presentation} tone="navy" title="Mentimeter" description="Salin tautan partisipasi di Mentimeter: Share, tab Participants, lalu Copy." />

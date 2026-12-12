@@ -1,4 +1,5 @@
 import { Asset } from "expo-asset";
+import type { Slide } from "../../domain/eventContent";
 
 // The opening popup: two animations (INTRO, BANNER), then the speakers, then the CLOSING picture; the
 // page after check-in shows the banner as a still picture (OPENING). To change a picture, replace its file in
@@ -67,3 +68,19 @@ export const CLOSING = picture(
     "Sentinel 9S: Sistem Program Integritas Data Pemilu Bawaslu (SPIDPB), Agus Canny & Muhammad Juan Al Qausar.",
   ].join(" "),
 );
+
+// The built-in slides in the shape the popup shows, used until an admin saves their own in Info acara.
+const AV1 = 'video/webm; codecs="av01.0.04M.08"';
+const asSlide = (clip: SlideVideo): Slide => ({
+  kind: "video",
+  // AV1 where supported, H.264 elsewhere (older Safari).
+  sources: [
+    { src: clip.webm(), type: AV1 },
+    { src: clip.mp4(), type: "video/mp4" },
+  ],
+  poster: clip.poster(),
+  end: clip.end(),
+  label: clip.label,
+});
+export const builtInOpening = (): Slide[] => [asSlide(INTRO), asSlide(BANNER)];
+export const builtInClosing = (): Slide[] => [{ kind: "image", src: CLOSING.src(), width: CLOSING.width, height: CLOSING.height, alt: CLOSING.alt }];

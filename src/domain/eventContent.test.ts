@@ -30,7 +30,7 @@ it("reads saved content and trims it", () => {
 
 it("treats anything but an object as nothing saved", () => {
   for (const raw of [null, undefined, "x", 3, []]) assert.equal(parseEventContent(raw), null);
-  assert.deepEqual(parseEventContent({}), { mentimeter_url: null, banner: null, rundown: [], speakers: [], materials: [] });
+  assert.deepEqual(parseEventContent({}), { mentimeter_url: null, banner: null, opening: null, closing: null, rundown: [], speakers: [], materials: [] });
 });
 
 it("drops entries whose files could point elsewhere or are malformed", () => {
@@ -69,6 +69,37 @@ it("resolves bucket paths to public URLs and keeps files built into the site", (
 it("keeps a well-formed banner and resolves it to its public URL", () => {
   const content = parseEventContent({ banner: { path: "banners/a.jpg", width: 1920, height: 1080 } })!;
   assert.deepEqual(content.banner, { path: "banners/a.jpg", width: 1920, height: 1080 });
-  assert.equal(resolveEventContent(content, (path) => `https://cdn/${path}`).banner?.src, "https://cdn/banners/a.jpg");
+  assert.deepEqual(resolveEventContent(content, (path) => `https://cdn/${path}`).banner, { src: "https://cdn/banners/a.jpg", width: 1920, height: 1080 });
   assert.equal(parseEventContent({ banner: { path: "//evil.com/x.jpg", width: 10, height: 10 } })!.banner, null);
+});
+
+it("keeps well-formed slides, drops broken ones, and tells built-in (null) from none ([])", () => {
+  const poster = { path: "slides/p.jpg", width: 960, height: 540 };
+  const content = parseEventContent({
+    opening: [
+      { kind: "image", path: "slides/a.jpg", width: 960, height: 540 },
+      { kind: "video", path: "slides/v.mp4", type: "video/mp4", poster },
+      { kind: "video", path: "slides/v.avi", type: "video/avi", poster },
+      { kind: "image", path: "//evil.com/x.jpg", width: 1, height: 1 },
+    ],
+    closing: [],
+  })!;
+  assert.equal(content.opening?.length, 2);
+  assert.deepEqual(content.closing, []);
+  const view = resolveEventContent(content, (path) => `https://cdn/${path}`);
+  assert.deepEqual(view.opening?.[1], {
+    kind: "video",
+    sources: [{ src: "https://cdn/slides/v.mp4", type: "video/mp4" }],
+    poster: "https://cdn/slides/p.jpg",
+    end: "https://cdn/slides/p.jpg",
+    label: "Slide pembuka 2",
+  });
+  assert.equal(parseEventContent({})!.opening, null);
+});
+
+it("keeps a removed banner (false) apart from the built-in one (null)", () => {
+  const content = parseEventContent({ banner: false })!;
+  assert.equal(content.banner, false);
+  assert.equal(resolveEventContent(content, (path) => path).banner, false);
+  assert.equal(parseEventContent({ banner: "x" })!.banner, null);
 });

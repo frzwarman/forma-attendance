@@ -5,6 +5,7 @@ import { Button } from "../../components/ui";
 import { storedCheckIns } from "../../services/checkout";
 import { useEventContent } from "../../services/eventInfo";
 import { EventSlides } from "./EventSlides";
+import { builtInClosing, builtInOpening } from "./slides";
 
 // Shown once per browser session when the public page opens.
 const SEEN_KEY = "guestbook.intro.seen";
@@ -31,6 +32,10 @@ export function EventIntro() {
   const content = useEventContent();
   // Opens once the settings are in, with the speakers the admin saved.
   if (!open || !content) return null;
+  const opening = content.opening ?? builtInOpening();
+  const closing = content.closing ?? builtInClosing();
+  // Nothing to show when the admin removed every slide and there are no speakers.
+  if (!opening.length && !content.speakers.length && !closing.length) return null;
   function close() {
     rememberSeen();
     setOpen(false);
@@ -38,7 +43,7 @@ export function EventIntro() {
   return (
     // No close button, Escape or backdrop: the way out is Mulai check-in on the last slide.
     <Modal label="Informasi acara" maxWidth={wide ? 780 : 440}>
-      <EventSlides wide={wide} speakers={content.speakers} action={<Button large label="Mulai check-in" onPress={close} />} />
+      <EventSlides wide={wide} opening={opening} closing={closing} speakers={content.speakers} action={<Button large label="Mulai check-in" onPress={close} />} />
     </Modal>
   );
 }

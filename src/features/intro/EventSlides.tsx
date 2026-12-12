@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "../../components/icons";
-import type { Speaker } from "../../domain/eventContent";
+import type { Slide, Speaker } from "../../domain/eventContent";
 import { FONT_STACK, useTheme } from "../../theme";
-import { BANNER, CLOSING, INTRO, type SlidePicture, type SlideVideo } from "./slides";
 
 type Picture = { src: string; width: number; height: number; alt: string };
+type Video = Extract<Slide, { kind: "video" }>;
 
-// The opening popup's carousel: swipe, arrows, dots, and arrow keys once focused. The two
-// animations in ./slides.ts, then the speakers, one per slide with the name-and-photo
-// part of their CV, then the closing picture, which comes with the action (Mulai check-in).
+// The opening popup's carousel: swipe, arrows, dots, and arrow keys once focused. The opening slides
+// (pictures or looping videos), then the speakers, one per slide with the name-and-photo part of their
+// CV, then the closing slides; the last slide comes with the action (Mulai check-in).
 //
 // Every slide gets the same height, so the centred popup keeps its size and the arrows stay
 // put: when it resized to each slide, they jumped under the finger and the next tap missed.
@@ -16,8 +16,12 @@ export function EventSlides({
   wide,
   action,
   speakers = [],
+  opening,
+  closing,
 }: {
   wide: boolean;
+  opening: Slide[];
+  closing: Slide[];
   // Takes the place of the counter and the next arrow on the last slide, e.g. Mulai check-in.
   action?: ReactNode;
   speakers?: Speaker[];
@@ -30,10 +34,10 @@ export function EventSlides({
   // The slide an arrow tap is heading to. A second quick tap counts on from there, not from the slide
   // still on screen while the first one scrolls (which would turn two taps into one step).
   const aim = useRef<number | null>(null);
-  const videos = [INTRO, BANNER];
-  // The animations come first, then the speakers from here.
-  const first = videos.length;
-  const count = first + speakers.length + 1;
+  // The opening slides come first, then the speakers from here, then the closing slides.
+  const first = opening.length;
+  const afterSpeakers = first + speakers.length;
+  const count = afterSpeakers + closing.length;
   const last = index === count - 1;
   const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -83,15 +87,27 @@ export function EventSlides({
       <img {...picture} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
     </div>
   );
-  const pictureSlide = (picture: SlidePicture, n: number) => (
+  // A picture or a looping video, on a blurred copy of itself. A video's small poster shows from the start.
+  const mediaSlide = (item: Slide, n: number) => (
     <section
-      key={picture.alt}
+      key={`${n}-${item.kind === "image" ? item.src : item.label}`}
       aria-roledescription="slide"
       aria-label={`Slide ${n + 1} dari ${count}`}
       style={{ ...slide, position: "relative", overflow: "hidden", backgroundColor: c.background }}
     >
-      {loaded.has(n) && <img src={picture.src()} alt="" aria-hidden style={blurred} />}
-      {loaded.has(n) && show({ src: picture.src(), width: picture.width, height: picture.height, alt: picture.alt })}
+      {item.kind === "image" ? (
+        loaded.has(n) && (
+          <>
+            <img src={item.src} alt="" aria-hidden style={blurred} />
+            {show(item)}
+          </>
+        )
+      ) : (
+        <>
+          <img src={item.poster} alt="" aria-hidden style={blurred} />
+          {loaded.has(n) && <LoopingVideo clip={item} reduceMotion={reduceMotion} active={index === n} />}
+        </>
+      )}
     </section>
   );
 
@@ -114,17 +130,7 @@ export function EventSlides({
           height: wide ? "min(480px, calc(100dvh - 220px))" : "min(380px, calc(100dvh - 200px))",
         }}
       >
-        {videos.map((clip, i) => (
-          <section
-            key={clip.label}
-            aria-roledescription="slide"
-            aria-label={`Slide ${i + 1} dari ${count}`}
-            style={{ ...slide, position: "relative", overflow: "hidden", backgroundColor: c.background }}
-          >
-            <img src={clip.poster()} alt="" aria-hidden style={blurred} />
-            {loaded.has(i) && <LoopingVideo clip={clip} reduceMotion={reduceMotion} active={index === i} />}
-          </section>
-        ))}
+        {opening.map((item, i) => mediaSlide(item, i))}
         {speakers.map((speaker, i) => (
           <section key={speaker.title} aria-roledescription="slide" aria-label={`Slide ${first + i + 1} dari ${count}`} style={slide}>
             <div style={{ padding: `${wide ? 24 : 20}px ${pad}px 12px`, display: "flex", flexDirection: "column", gap: 4 }}>
@@ -139,7 +145,7 @@ export function EventSlides({
             </div>
           </section>
         ))}
-        {pictureSlide(CLOSING, count - 1)}
+        {closing.map((item, i) => mediaSlide(item, afterSpeakers + i))}
       </div>
       {/* minHeight: the row is as tall on every slide, including the last with its bigger button. */}
       <div style={{ padding: wide ? "16px 32px 24px" : "14px 20px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 54 }}>
@@ -190,15 +196,18 @@ export function EventSlides({
 //
 // The file is fetched whole and played from memory: Cloudflare's static assets ignore Range requests,
 // which a video played from its URL relies on (Safari stalls on the poster, Chrome re-downloads at every loop).
-function LoopingVideo({ clip, reduceMotion, active }: { clip: SlideVideo; reduceMotion: boolean; active: boolean }) {
+function LoopingVideo({ clip, reduceMotion, active }: { clip: Video; reduceMotion: boolean; active: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [still, setStill] = useState(reduceMotion);
+  // The first source this browser can play; with none, or with reduced motion, the still instead.
+  const [source] = useState(() => {
+    const probe = document.createElement("video");
+    return clip.sources.find((s) => probe.canPlayType(s.type));
+  });
+  const [still, setStill] = useState(reduceMotion || !source);
   const [src, setSrc] = useState<string>();
   useEffect(() => {
-    if (still) return;
-    // AV1 where supported, H.264 elsewhere (older Safari).
-    const av1 = 'video/webm; codecs="av01.0.04M.08"';
-    const [url, type] = document.createElement("video").canPlayType(av1) ? [clip.webm(), av1] : [clip.mp4(), "video/mp4"];
+    if (still || !source) return;
+    const { src: url, type } = source;
     let objectUrl: string | undefined;
     let cancelled = false;
     fetch(url)
@@ -216,7 +225,7 @@ function LoopingVideo({ clip, reduceMotion, active }: { clip: SlideVideo; reduce
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [clip, still]);
+  }, [source, still]);
   useEffect(() => {
     const element = video.current;
     if (still || !src || !element) return;
@@ -228,8 +237,8 @@ function LoopingVideo({ clip, reduceMotion, active }: { clip: SlideVideo; reduce
   }, [active, src, still]);
   const fit: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" };
   return still ? (
-    <img src={clip.end()} alt={clip.label} style={fit} />
+    <img src={clip.end} alt={clip.label} style={fit} />
   ) : (
-    <video ref={video} src={src} aria-label={clip.label} poster={clip.poster()} muted loop playsInline style={fit} />
+    <video ref={video} src={src} aria-label={clip.label} poster={clip.poster} muted loop playsInline style={fit} />
   );
 }

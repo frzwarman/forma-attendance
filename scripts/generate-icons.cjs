@@ -14,7 +14,7 @@ const icons = {
   UserPlus: 'user-round-plus', FilePlus: 'file-plus', CalendarDays: 'calendar-days', Link: 'link',
   ClipboardList: 'clipboard-list', Lock: 'lock', Plus: 'plus', Wand: 'wand-sparkles',
   Vote: 'vote', ChartColumn: 'chart-column', Maximize: 'maximize', Pencil: 'pencil',
-  BedDouble: 'bed-double', Plane: 'plane', PlaneTakeoff: 'plane-takeoff', Cigarette: 'cigarette', CigaretteOff: 'cigarette-off',
+  BedDouble: 'bed-double', Plane: 'plane', PlaneTakeoff: 'plane-takeoff', Cigarette: 'cigarette', CigaretteOff: 'cigarette-off', Film: 'film',
 };
 // lucide-react-native is no longer a dependency: unpack it anywhere (npm pack lucide-react-native@0.577.0)
 // and pass LUCIDE_DIR=<unpacked>/package, or install it to use the default.

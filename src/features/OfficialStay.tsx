@@ -7,7 +7,8 @@ import { useTheme } from "../theme";
 // For each official checked in on this phone, a hotel room card and a boarding-pass flight card.
 // Other attendees see nothing.
 export function OfficialStay({ names }: { names: string[] }) {
-  const officials = [...new Set(names)].flatMap((name) => findOfficial(name) ?? []);
+  // "LA BAYONI" and "La Bayoni" are the same official: one pair of cards each.
+  const officials = [...new Set(names.flatMap((name) => findOfficial(name) ?? []))];
   if (!officials.length) return null;
   return (
     <>

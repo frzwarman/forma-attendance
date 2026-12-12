@@ -42,6 +42,8 @@ export default function Registrasi() {
   // The check-in made on this page counts too: checking in again under another name than the one stored
   // for that number brings no check-out code, so nothing is kept on the phone, yet it is a check-in.
   const [checkedInAt, setCheckedInAt] = useState<string>();
+  // Its name too, for the officials' room and flight cards, as typed (any capitals).
+  const [checkedInName, setCheckedInName] = useState<string>();
   const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
   const mode = view === "checkedIn" && (!sessionKnown || here) ? "checkedIn" : "form";
   // Moved on to the form while scrolled down the event information: start it at the top.
@@ -54,6 +56,7 @@ export default function Registrasi() {
     else refreshCheckIn(details.name, details.at);
     setEntries(storedCheckIns());
     setCheckedInAt(details.at);
+    setCheckedInName(details.name);
     setView("checkedIn");
     setGoodbye(undefined);
     setThanks(details);
@@ -81,20 +84,22 @@ export default function Registrasi() {
               </Card>
             ) : (
               <>
-                <section
-                  aria-label="Informasi acara"
-                  style={{ borderRadius: 16, overflow: "hidden", backgroundColor: c.surface, boxShadow: c.shadow }}
-                >
-                  {/* The banner the admin uploaded in Info acara, else the one built into the site. */}
-                  <img
-                    src={banner?.src ?? OPENING[0].src()}
-                    width={banner?.width ?? OPENING[0].width}
-                    height={banner?.height ?? OPENING[0].height}
-                    alt={banner ? "Spanduk acara" : OPENING[0].alt}
-                    style={{ display: "block", width: "100%", height: "auto" }}
-                  />
-                </section>
-                <OfficialStay names={live.map((entry) => entry.name)} />
+                {/* The banner the admin uploaded in Info acara, else the one built into the site; none once removed. */}
+                {banner !== false && (
+                  <section
+                    aria-label="Informasi acara"
+                    style={{ borderRadius: 16, overflow: "hidden", backgroundColor: c.surface, boxShadow: c.shadow }}
+                  >
+                    <img
+                      src={banner?.src ?? OPENING[0].src()}
+                      width={banner?.width ?? OPENING[0].width}
+                      height={banner?.height ?? OPENING[0].height}
+                      alt={banner ? "Spanduk acara" : OPENING[0].alt}
+                      style={{ display: "block", width: "100%", height: "auto" }}
+                    />
+                  </section>
+                )}
+                <OfficialStay names={[...live.map((entry) => entry.name), ...(checkedInName && checkedInAt && inSession(checkedInAt, session.data) ? [checkedInName] : [])]} />
                 <EventGuide />
                 {/* Last: Kesan & Pesan, then check-out at the very bottom. The newest check-in on this phone sends it.
                     No key: CheckOut's key is the same code, and siblings must not share one. */}
