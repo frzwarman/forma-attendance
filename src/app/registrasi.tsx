@@ -10,6 +10,7 @@ import { EventGuide } from "../features/EventGuide";
 import { EventIntro } from "../features/intro/EventIntro";
 import { KesanPesan } from "../features/KesanPesan";
 import { OPENING } from "../features/intro/slides";
+import { OfficialStay } from "../features/OfficialStay";
 import { ThankYou, type CheckInDetails } from "../features/ThankYou";
 import { refreshCheckIn, rememberCheckIn, storedCheckIns } from "../services/checkout";
 import { inSession, useCurrentSession } from "../services/session";
@@ -91,6 +92,7 @@ export default function Registrasi() {
                     style={{ display: "block", width: "100%", height: "auto" }}
                   />
                 </section>
+                <OfficialStay names={live.map((entry) => entry.name)} />
                 <EventGuide />
                 {/* Last: Kesan & Pesan, then check-out at the very bottom. The newest check-in on this phone sends it.
                     No key: CheckOut's key is the same code, and siblings must not share one. */}
