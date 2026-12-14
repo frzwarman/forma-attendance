@@ -65,7 +65,7 @@ test("guestbook tables have RLS and no direct client writes", async () => {
   `);
   assert.deepEqual(rows.map((r) => r.relname), [
     "guestbook_admins", "guestbook_ballots", "guestbook_checkins", "guestbook_draw_winners",
-    "guestbook_feedback", "guestbook_polls", "guestbook_sessions", "guestbook_settings", "guestbook_wheel_entries",
+    "guestbook_feedback", "guestbook_officials", "guestbook_polls", "guestbook_sessions", "guestbook_settings", "guestbook_wheel_entries",
   ]);
   for (const row of rows) {
     assert.equal(row.relrowsecurity, true, row.relname);
@@ -79,6 +79,9 @@ test("guestbook tables have RLS and no direct client writes", async () => {
   // Kembalikan ke roda is a client update of won_at and prize (column-limited, tests/database/wheel.test.mjs).
   assert.equal(byName.guestbook_wheel_entries.auth_insert, false);
   assert.equal(byName.guestbook_wheel_entries.auth_update, true);
+  // Kamar & Penerbangan's list is the admins' (tests/database/officials.test.mjs).
+  assert.equal(byName.guestbook_officials.auth_insert, true);
+  assert.equal(byName.guestbook_officials.auth_update, true);
 });
 
 test("phone keys normalise formatting and the +62 prefix", async () => {

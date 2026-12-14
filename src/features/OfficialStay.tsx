@@ -1,20 +1,22 @@
 import { View } from "react-native";
-import { BedDouble, Cigarette, CigaretteOff, Plane, PlaneTakeoff } from "../components/icons";
-import { Badge, Card, Row, T } from "../components/ui";
-import { findOfficial, type Airport, type Flight, type Official } from "../domain/officials";
+import { BedDouble, Cigarette, CigaretteOff, Download, Plane, PlaneTakeoff } from "../components/icons";
+import { Badge, Button, Card, Row, T } from "../components/ui";
+import type { Airport, Flight, Official } from "../domain/officials";
+import { useOfficialStays } from "../services/officials";
 import { useTheme } from "../theme";
+import { downloadRoomPng } from "./roomPng";
 
 // For each official checked in on this phone, a hotel room card and a boarding-pass flight card.
 // Other attendees see nothing.
 export function OfficialStay({ names }: { names: string[] }) {
-  // "LA BAYONI" and "La Bayoni" are the same official: one pair of cards each.
-  const officials = [...new Set(names.flatMap((name) => findOfficial(name) ?? []))];
+  // The list is the admin's (Kamar & Penerbangan), matched by name however it is typed.
+  const officials = useOfficialStays(names).data ?? [];
   if (!officials.length) return null;
   return (
     <>
       {officials.map((official) => (
         <View key={official.name} style={{ gap: 16 }}>
-          <RoomCard official={official} />
+          {official.stay && <RoomCard official={official} />}
           {official.flight && <BoardingPass flight={official.flight} passenger={official.name} />}
         </View>
       ))}
@@ -53,7 +55,7 @@ function Cell({ label, value, sub, flex = 1 }: { label: string; value: string; s
 // The hotel, the room number large like on a key card, then the check-in and check-out times.
 function RoomCard({ official }: { official: Official }) {
   const c = useTheme();
-  const { stay } = official;
+  const stay = official.stay!;
   return (
     <Card elevated style={{ padding: 0, overflow: "hidden" }} aria-label={`${stay.hotel}, kamar ${stay.room}`}>
       <Row style={{ gap: 16, padding: 22, alignItems: "center" }}>
@@ -82,6 +84,9 @@ function RoomCard({ official }: { official: Official }) {
           Dapat berubah; tanyakan panitia.
         </T>
       </Row>
+      <View style={{ padding: 16, paddingTop: 0, backgroundColor: c.inputSurface }}>
+        <Button small variant="secondary" icon={Download} label="Simpan kamar sebagai PNG" onPress={() => void downloadRoomPng(official, c)} />
+      </View>
     </Card>
   );
 }

@@ -31,3 +31,9 @@ export function useWheel() {
   const api = useAdminApi();
   return useQuery({ queryKey: ["wheel"], queryFn: api.fetchWheel, refetchInterval: 10_000 });
 }
+
+// Kamar & Penerbangan's list.
+export function useOfficials() {
+  const api = useAdminApi();
+  return useQuery({ queryKey: ["officials"], queryFn: api.fetchOfficials, refetchInterval: 10_000 });
+}

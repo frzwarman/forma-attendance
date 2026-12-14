@@ -1,0 +1,340 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import * as XLSX from "xlsx";
+import { BedDouble, Download, Pencil, Plane, Plus, Trash, Upload } from "../../components/icons";
+import { Modal } from "../../components/Modal";
+import { FileInput } from "../../components/NativeInput";
+import { Badge, Button, Card, Field, IconHeading, Row, T } from "../../components/ui";
+import {
+  OFFICIAL_TEXT_MAX,
+  officialsHeaderLabel,
+  officialsSheet,
+  parseOfficialsFile,
+  SAMPLE_ROWS,
+  type OfficialEntry,
+  type OfficialRow,
+} from "../../domain/officials";
+import { useAdminApi, useOfficials } from "../../services/adminContext";
+import { downloadFile } from "../../services/download";
+import { useTheme } from "../../theme";
+
+const ACCEPT = ".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const count = (n: number) => n.toLocaleString("id-ID");
+const EMPTY: OfficialRow = {
+  name: "", hotel: "", room: "", room_type: "", smoking: false, check_in_day: "", check_in_time: "", check_out_day: "", check_out_time: "",
+  flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "",
+};
+
+// The officials' room and flight: an admin uploads the list (Excel or CSV), then corrects, adds or removes a
+// name here. The check-in page shows each official the cards for their own name.
+export function Kamar() {
+  const c = useTheme();
+  const client = useQueryClient();
+  const api = useAdminApi();
+  const list = useOfficials();
+  const entries = list.data ?? [];
+  const [pending, setPending] = useState<OfficialRow[]>();
+  const [importing, setImporting] = useState(false);
+  const [uploaded, setUploaded] = useState("");
+  const [fileError, setFileError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState("");
+  // The popup: an entry to change, or a blank one to add.
+  const [editing, setEditing] = useState<OfficialEntry | "new">();
+  const [removing, setRemoving] = useState<OfficialEntry>();
+  const [deleting, setDeleting] = useState(false);
+  const refresh = () => client.invalidateQueries({ queryKey: ["officials"] });
+
+  async function read(file: File | null) {
+    if (!file) return;
+    setFileError("");
+    setUploaded("");
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = parseOfficialsFile(sheet ? XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", raw: false }) : []);
+      // Edits made here go with the old list: ask first.
+      if (entries.length) setPending(rows);
+      else await send(rows);
+    } catch (cause) {
+      setFileError((cause as Error).message);
+    }
+  }
+
+  async function send(rows: OfficialRow[]) {
+    setImporting(true);
+    try {
+      setUploaded(`${count(await api.importOfficials(rows))} nama diunggah.`);
+      await refresh();
+    } catch (cause) {
+      setFileError((cause as Error).message);
+    } finally {
+      setPending(undefined);
+      setImporting(false);
+    }
+  }
+
+  async function remove(entry: OfficialEntry) {
+    setDeleting(true);
+    setError("");
+    try {
+      await api.removeOfficial(entry.id);
+      await refresh();
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setRemoving(undefined);
+      setDeleting(false);
+    }
+  }
+
+  function sample() {
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(officialsSheet(SAMPLE_ROWS)), "Kamar & Penerbangan");
+    const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" });
+    downloadFile("contoh-kamar-penerbangan.xlsx", new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  }
+
+  return (
+    <View style={{ gap: 20 }}>
+      <Row style={{ justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
+        <View style={{ gap: 2, flexShrink: 1 }}>
+          <T size={28} weight="extra" accessibilityRole="header">
+            Kamar & Penerbangan
+          </T>
+          <T size={14} color={c.muted}>
+            Pejabat yang check-in melihat kartu kamar dan penerbangannya sendiri, dicocokkan dari nama (huruf besar atau kecil tidak berpengaruh).
+          </T>
+        </View>
+        <Button icon={Plus} label="Tambah nama" onPress={() => setEditing("new")} />
+      </Row>
+      <Card style={{ gap: 16 }}>
+        <IconHeading
+          icon={Upload}
+          tone="gold"
+          title="Unggah daftar"
+          description="File Excel atau CSV. Baris pertama judul kolom; hanya Nama yang wajib. Mengunggah mengganti seluruh daftar."
+        />
+        {/* The file can be dropped anywhere on this box. dragover must be cancelled for drop to fire. */}
+        <div
+          data-testid="dropzone"
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            void read(event.dataTransfer.files[0] ?? null);
+          }}
+          style={{
+            padding: 12,
+            borderRadius: 12,
+            border: `2px dashed ${dragging ? c.accent : c.border}`,
+            backgroundColor: dragging ? c.accentSoft : "transparent",
+            transition: "border-color 150ms, background-color 150ms",
+          }}
+        >
+          <FileInput
+            label="Unggah kamar dan penerbangan"
+            accept={ACCEPT}
+            buttonLabel="Pilih file"
+            icon={Upload}
+            hint="Atau tarik file ke kotak ini."
+            error={fileError}
+            onChange={(file) => void read(file)}
+          />
+        </div>
+        <T size={13} color={c.muted}>
+          Kolom: Nama, Hotel, Kamar, Tipe Kamar, Merokok (Ya/Tidak), Check-in Hari, Check-in Jam, Check-out Hari, Check-out Jam, Penerbangan (mis. GA 180), Tanggal
+          Terbang, Jam Terbang, Dari dan Ke (kode bandara, mis. CGK). Tanpa Kamar tidak ada kartu kamar; tanpa Penerbangan tidak ada kartu penerbangan.
+        </T>
+        <Row style={{ gap: 10, flexWrap: "wrap" }}>
+          <Button small variant="secondary" icon={Download} label="Unduh contoh" onPress={sample} />
+        </Row>
+        {!!uploaded && (
+          <T accessibilityRole="status" color={c.success} weight="semibold">
+            {uploaded}
+          </T>
+        )}
+      </Card>
+      <Card style={{ gap: 12 }}>
+        <T size={17} weight="bold" accessibilityRole="header">
+          Daftar ({count(entries.length)})
+        </T>
+        {!!error && (
+          <T accessibilityRole="alert" color={c.danger}>
+            {error}
+          </T>
+        )}
+        {list.isError && !list.data ? (
+          <T accessibilityRole="alert" color={c.danger}>
+            {(list.error as Error).message}
+          </T>
+        ) : !list.data ? (
+          <T color={c.muted}>Memuat daftar…</T>
+        ) : entries.length === 0 ? (
+          <T color={c.muted}>Belum ada daftar. Unggah file di atas atau tambah satu nama.</T>
+        ) : (
+          // The list can be long: it scrolls on its own, the page stays put.
+          <div style={{ maxHeight: 560, overflowY: "auto" }}>
+            {entries.map((entry) => (
+              <Row
+                key={entry.id}
+                testID="official-row"
+                style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10, borderTopWidth: 1, borderColor: c.border, paddingVertical: 12 }}
+              >
+                <View style={{ flex: 1, minWidth: 220, gap: 6 }}>
+                  <T weight="bold">{entry.name}</T>
+                  <Row style={{ gap: 6, flexWrap: "wrap" }}>
+                    {entry.room ? (
+                      <Badge icon={BedDouble} label={`${entry.hotel ? `${entry.hotel} · ` : ""}${entry.room}`} tone="gold" />
+                    ) : (
+                      <Badge label="Tanpa kamar" />
+                    )}
+                    {entry.flight_code ? (
+                      <Badge icon={Plane} label={`${entry.flight_code} · ${entry.from_code}→${entry.to_code} ${entry.flight_time}`.trim()} />
+                    ) : (
+                      <Badge label="Tanpa penerbangan" />
+                    )}
+                  </Row>
+                  {!!(entry.check_in_day || entry.check_out_day) && (
+                    <T size={13} color={c.muted}>
+                      Masuk {entry.check_in_day} {entry.check_in_time} · Keluar {entry.check_out_day} {entry.check_out_time}
+                    </T>
+                  )}
+                </View>
+                <Row style={{ gap: 8 }}>
+                  <Button small variant="secondary" icon={Pencil} label="Ubah" accessibilityLabel={`Ubah ${entry.name}`} onPress={() => setEditing(entry)} />
+                  <Button small variant="danger" icon={Trash} label="Hapus" accessibilityLabel={`Hapus ${entry.name}`} onPress={() => setRemoving(entry)} />
+                </Row>
+              </Row>
+            ))}
+          </div>
+        )}
+      </Card>
+      {editing && (
+        <EditOfficial
+          entry={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(undefined)}
+          onSave={async (row) => {
+            const last = entries.reduce((max, entry) => Math.max(max, entry.position), 0);
+            await api.saveOfficial(row, editing === "new" ? undefined : editing.id, last + 1);
+            setEditing(undefined);
+            await refresh();
+          }}
+        />
+      )}
+      {removing && (
+        <Modal label="Hapus nama" maxWidth={460} onClose={() => !deleting && setRemoving(undefined)}>
+          <View style={{ padding: 24, paddingTop: 28, gap: 16 }}>
+            <T size={22} weight="extra" accessibilityRole="header" style={{ paddingRight: 48 }}>
+              Hapus {removing.name} dari daftar?
+            </T>
+            <T color={c.muted}>Kartu kamar dan penerbangannya tidak muncul lagi. Unggah file lagi untuk mengembalikannya.</T>
+            <Row style={{ gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <Button variant="ghost" label="Batal" disabled={deleting} onPress={() => setRemoving(undefined)} />
+              <Button variant="danger" icon={Trash} label="Ya, hapus" loading={deleting} loadingLabel="Menghapus…" onPress={() => void remove(removing)} />
+            </Row>
+          </View>
+        </Modal>
+      )}
+      {pending && (
+        <Modal label="Ganti daftar" maxWidth={460} onClose={() => !importing && setPending(undefined)}>
+          <View style={{ padding: 24, paddingTop: 28, gap: 16 }}>
+            <T size={22} weight="extra" accessibilityRole="header" style={{ paddingRight: 48 }}>
+              Ganti daftar?
+            </T>
+            <T color={c.muted}>
+              Daftar sekarang ({count(entries.length)} nama, termasuk perubahan yang dibuat di sini) diganti dengan isi file ({count(pending.length)} nama).
+            </T>
+            <Row style={{ gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <Button variant="ghost" label="Batal" disabled={importing} onPress={() => setPending(undefined)} />
+              <Button label="Ya, ganti" loading={importing} loadingLabel="Mengunggah…" onPress={() => void send(pending)} />
+            </Row>
+          </View>
+        </Modal>
+      )}
+    </View>
+  );
+}
+
+const TEXT_FIELDS: (keyof OfficialRow)[][] = [
+  ["hotel", "room", "room_type"],
+  ["check_in_day", "check_in_time"],
+  ["check_out_day", "check_out_time"],
+  ["flight_code", "flight_date", "flight_time"],
+  ["from_code", "to_code"],
+];
+
+// Ubah or Tambah: every column of one row. The name may not be empty.
+function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClose: () => void; onSave: (row: OfficialRow) => Promise<void> }) {
+  const c = useTheme();
+  const [row, setRow] = useState<OfficialRow>(() => {
+    if (!entry) return EMPTY;
+    const { id: _id, position: _position, ...rest } = entry;
+    return rest;
+  });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    const clean = Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as OfficialRow;
+    if (!clean.name) return setError("Nama wajib diisi.");
+    if (clean.flight_code && (!clean.from_code || !clean.to_code)) return setError("Isi Dari dan Ke untuk penerbangan.");
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(clean);
+    } catch (cause) {
+      setError((cause as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal label={entry ? "Ubah nama" : "Tambah nama"} maxWidth={620} onClose={() => !busy && onClose()}>
+      <ScrollView style={{ maxHeight: "85vh" as unknown as number }}>
+        <View style={{ padding: 24, paddingTop: 28, gap: 16 }}>
+          <T size={22} weight="extra" accessibilityRole="header" style={{ paddingRight: 48 }}>
+            {entry ? "Ubah nama" : "Tambah nama"}
+          </T>
+          <Field label="Nama" value={row.name} maxLength={OFFICIAL_TEXT_MAX} editable={!busy} onChangeText={(name) => setRow({ ...row, name })} />
+          {TEXT_FIELDS.map((group) => (
+            <Row key={group[0]} style={{ gap: 12, flexWrap: "wrap" }}>
+              {group.map((field) => (
+                <View key={field} style={{ flex: 1, minWidth: 150 }}>
+                  <Field
+                    label={officialsHeaderLabel(field)}
+                    value={String(row[field])}
+                    maxLength={OFFICIAL_TEXT_MAX}
+                    editable={!busy}
+                    onChangeText={(value) => setRow({ ...row, [field]: value })}
+                  />
+                </View>
+              ))}
+            </Row>
+          ))}
+          <Row style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <T size={14} weight="semibold">
+              Rokok
+            </T>
+            <Button small variant={row.smoking ? "secondary" : "primary"} label="Bebas rokok" disabled={busy} onPress={() => setRow({ ...row, smoking: false })} />
+            <Button small variant={row.smoking ? "primary" : "secondary"} label="Merokok" disabled={busy} onPress={() => setRow({ ...row, smoking: true })} />
+          </Row>
+          {!!error && (
+            <T accessibilityRole="alert" color={c.danger}>
+              {error}
+            </T>
+          )}
+          <Row style={{ gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <Button variant="ghost" label="Batal" disabled={busy} onPress={onClose} />
+            <Button label="Simpan" loading={busy} loadingLabel="Menyimpan…" onPress={() => void save()} />
+          </Row>
+        </View>
+      </ScrollView>
+    </Modal>
+  );
+}

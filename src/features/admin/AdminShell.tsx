@@ -1,5 +1,5 @@
 import { Link, usePathname } from "expo-router";
-import { ChartColumn, ClipboardList, FileText, Gift, LayoutList, LogOut, Palette, Presentation, Vote, type IconComponent } from "../../components/icons";
+import { BedDouble, ChartColumn, ClipboardList, FileText, Gift, LayoutList, LogOut, Palette, Presentation, Vote, type IconComponent } from "../../components/icons";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { Logo } from "../../components/Brand";
@@ -25,6 +25,7 @@ const groups: { title: string; items: [string, string, IconComponent][] }[] = [
     items: [
       ["Formulir", "/admin/formulir", ClipboardList],
       ["Info acara", "/admin/acara", Presentation],
+      ["Kamar & Penerbangan", "/admin/kamar", BedDouble],
       ["Tampilan", "/admin/tampilan", Palette],
     ],
   },

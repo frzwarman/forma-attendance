@@ -1,5 +1,6 @@
 import type { Page, Request, Route } from "@playwright/test";
 import type { Poll } from "../../src/domain/evote";
+import type { OfficialEntry, OfficialRow } from "../../src/domain/officials";
 import type { CheckIn, Settings, WheelEntry, Winner } from "../../src/types/guestbook";
 
 export type Ballot = { poll_id: string; device_id: string; picks: number[] };
@@ -20,6 +21,8 @@ export type StubState = {
   ballots: Ballot[];
   // Undian's spin wheel (guestbook_wheel_entries): the uploaded list, winners marked by won_at.
   wheel: WheelEntry[];
+  // Kamar & Penerbangan (guestbook_officials): the officials' list, each with the key the client sets.
+  officials: (OfficialEntry & { key: string })[];
 };
 type Seed = {
   settings?: Partial<Settings>;
@@ -43,6 +46,7 @@ type Seed = {
   // A database without migration 20261111000000_guestbook_evote.sql: no E-Vote table or functions.
   legacyEvote?: boolean;
   wheel?: WheelEntry[];
+  officials?: StubState["officials"];
   // A database without the wheel migration: no guestbook_wheel_entries table or its functions.
   legacyWheel?: boolean;
   // Check-out codes held by phones from check-ins made before the test: code -> check-in ID.
@@ -109,6 +113,13 @@ export function wheelEntry(overrides: Partial<WheelEntry> = {}): WheelEntry {
   const n = ++counter;
   return { id: uuid(), position: n, name: `Peserta ${n}`, note: "", prize: "", won_at: null, ...overrides };
 }
+export function officialEntry(overrides: Partial<OfficialRow> & { name: string; key?: string }): StubState["officials"][number] {
+  return {
+    hotel: "Hotel Santika", room: "105", room_type: "", smoking: true, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
+    check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", id: uuid(), position: ++counter,
+    key: overrides.name.toLowerCase(), ...overrides,
+  };
+}
 // A phone's E-Vote ID, as the page makes them: 16 random bytes as hex.
 export const deviceId = (n: number) => n.toString(16).padStart(32, "0");
 
@@ -173,6 +184,7 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
     polls: [...(seed.polls || [])],
     ballots: [...(seed.ballots || [])],
     wheel: [...(seed.wheel || [])],
+    officials: [...(seed.officials || [])],
   };
   if (!seed.intro) await page.addInitScript(() => sessionStorage.setItem("guestbook.intro.seen", "1"));
   const admin = seed.admin || { email: "admin@bawaslu.test", password: "rahasia123" };
@@ -459,6 +471,38 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
       return json(route, wantsObject(request) && entry ? entry : []);
     }
     return json(route, [...state.wheel].sort((a, b) => a.position - b.position));
+  });
+  // Kamar & Penerbangan, mirroring supabase/migrations/20261213000000_guestbook_officials.sql.
+  const idOf = (request: Request) => (new URL(request.url()).searchParams.get("id") || "").replace(/^eq\./, "");
+  await page.route("**/rest/v1/guestbook_officials*", (route, request) => {
+    const method = request.method();
+    if (method === "DELETE") {
+      state.officials = state.officials.filter((o) => o.id !== idOf(request));
+      return json(route, []);
+    }
+    if (method === "PATCH") {
+      const body = parseBody(request);
+      if (state.officials.some((o) => o.id !== idOf(request) && o.key === body.key))
+        return json(route, { code: "23505", message: "duplicate key value violates unique constraint" }, 409);
+      Object.assign(state.officials.find((o) => o.id === idOf(request)) ?? {}, body);
+      return json(route, []);
+    }
+    if (method === "POST") {
+      const body = parseBody(request) as unknown as OfficialEntry & { key: string };
+      state.officials.push({ ...body, id: uuid() });
+      return json(route, [], 201);
+    }
+    return json(route, [...state.officials].sort((a, b) => a.position - b.position));
+  });
+  await page.route("**/rest/v1/rpc/guestbook_officials_import", (route, request) => {
+    const body = parseBody(request);
+    state.rpcCalls.push({ name: "guestbook_officials_import", body });
+    state.officials = (body.p_rows as (OfficialRow & { key: string })[]).map((row, i) => ({ ...row, id: uuid(), position: i + 1 }));
+    return json(route, state.officials.length);
+  });
+  await page.route("**/rest/v1/rpc/guestbook_official_stays", (route, request) => {
+    const keys = parseBody(request).p_keys as string[];
+    return json(route, state.officials.filter((o) => keys.includes(o.key)).map(({ id: _id, position: _position, key: _key, ...rest }) => rest));
   });
   await page.route("**/rest/v1/rpc/guestbook_wheel_import", (route, request) => {
     if (seed.legacyWheel) return noFunction(route, "guestbook_wheel_import");
