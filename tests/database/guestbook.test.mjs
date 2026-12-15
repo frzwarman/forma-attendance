@@ -99,10 +99,11 @@ test("checking in again with the same phone or e-mail is welcomed and recorded o
   assert.equal(second.status, "returning");
   assert.equal(second.created_at, first.created_at);
   assert.equal(typeof second.last_checked_in_at, "string");
-  assert.equal(second.checkout_token, undefined);
+  // Another name gets a check-out code too (20261214120000_guestbook_repeat_checkout_code_any_name.sql).
+  assert.match(second.checkout_token, /^[0-9a-f-]{36}$/);
   const third = await asRole(null, "anon", () => checkIn({ name: " budi santoso ", phone: "0813 0000 0000", email: "BUDI@example.test" }));
   assert.equal(third.status, "returning");
-  // The stored name typed again: a check-out code for this visit. Another name gets none.
+  // The stored name typed again: a check-out code for this visit too.
   assert.match(third.checkout_token, /^[0-9a-f-]{36}$/);
   await assert.rejects(() => asUser(null, () => db.query("select * from public.guestbook_checkins"), "anon"), /permission denied/);
   await asUser(id(1), async () => {
