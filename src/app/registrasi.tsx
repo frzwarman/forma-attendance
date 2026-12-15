@@ -5,6 +5,7 @@ import { Backdrop, EventHeader } from "../components/Brand";
 import { Card, T } from "../components/ui";
 import { WhatsAppHelp } from "../components/WhatsAppHelp";
 import { CheckIn } from "../features/CheckIn";
+import { CheckoutReminder } from "../features/CheckoutReminder";
 import { CheckOut, Goodbye, type CheckedOut } from "../features/CheckOut";
 import { EventGuide } from "../features/EventGuide";
 import { EventIntro } from "../features/intro/EventIntro";
@@ -50,6 +51,15 @@ export default function Registrasi() {
   useEffect(() => {
     if (mode === "form") toTop();
   }, [mode]);
+
+  // The reminder checked out everyone on this phone: the goodbye popup, then the form for the next session.
+  function afterReminder(done: CheckedOut) {
+    setGoodbye(done);
+    setEntries(storedCheckIns());
+    setCheckedInAt(undefined);
+    setView("form");
+    toTop();
+  }
 
   function checkedIn(details: CheckInDetails) {
     if (details.token) rememberCheckIn({ token: details.token, name: details.name, at: details.at });
@@ -125,6 +135,7 @@ export default function Registrasi() {
         </View>
       </Backdrop>
       <WhatsAppHelp />
+      {mode === "checkedIn" && <CheckoutReminder entries={live} onDone={afterReminder} />}
       <EventIntro />
       {thanks && <ThankYou details={thanks} onClose={() => setThanks(undefined)} />}
       {goodbye && (

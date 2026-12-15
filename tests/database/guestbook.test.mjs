@@ -444,7 +444,7 @@ test("check-ins are copied to the Google Sheet: added, updated, deleted, and not
   const tono = request.rows[0];
   assert.deepEqual(tono.cells.map(([header]) => header), [
     "Waktu Check-in (WIB)", "Sesi", "Check-in Terakhir (WIB)", "Jumlah Check-in", "Waktu Check-out (WIB)", "Nama", "Nomor Telepon", "E-mail",
-    "Divisi", "Nomor Kamar Hotel", "Berkas", "Hadiah", "Waktu Undian (WIB)",
+    "Divisi", "Nomor Kamar Hotel", "Hotel", "Kamar Pejabat", "Berkas", "Hadiah", "Waktu Undian (WIB)",
   ]);
   assert.match(cells(tono)["Waktu Check-in (WIB)"], /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} WIB$/);
   assert.equal(cells(tono)["Nomor Telepon"], "0899 5000 6000");

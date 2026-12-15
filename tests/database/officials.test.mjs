@@ -81,3 +81,16 @@ test("an admin adds, edits and removes a row directly; a key already used is ref
     await assert.rejects(db.query("insert into public.guestbook_officials (position, key, name) values (3, 'c', 'C')"), /row-level security/);
   });
 });
+
+test("the sheet row of an official carries the hotel and room of the list, found by the same name key", async () => {
+  await db.exec(`insert into public.guestbook_officials (position, key, name, hotel, room) values (1, 'la bayoni', 'Dr. La Bayoni', 'Hotel Santika', '502')`);
+  const key = await one("select private.guestbook_official_key('DR. La  Bayoni, S.H., M.H.') as result");
+  assert.equal(key, "la bayoni");
+  assert.equal(await one("select private.guestbook_official_key('Dr') as result"), "dr");
+  await db.exec("delete from public.guestbook_checkins");
+  await db.exec("insert into public.guestbook_checkins (name, phone, email) values ('LA  BAYONI', '081100000001', 'a@example.test'), ('Orang Lain', '081100000002', 'b@example.test')");
+  const rows = (await db.query("select (private.guestbook_sheet_row(c, null)->'cells')::text as cells, c.name from public.guestbook_checkins c order by c.name")).rows;
+  const room = (name) => Object.fromEntries(JSON.parse(rows.find((r) => r.name === name).cells));
+  assert.deepEqual([room("LA  BAYONI").Hotel, room("LA  BAYONI")["Kamar Pejabat"]], ["Hotel Santika", "502"]);
+  assert.deepEqual([room("Orang Lain").Hotel, room("Orang Lain")["Kamar Pejabat"]], ["", ""]);
+});
