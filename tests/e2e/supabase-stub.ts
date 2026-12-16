@@ -116,7 +116,8 @@ export function wheelEntry(overrides: Partial<WheelEntry> = {}): WheelEntry {
 export function officialEntry(overrides: Partial<OfficialRow & OfficialTickets> & { name: string; key?: string }): StubState["officials"][number] {
   return {
     hotel: "Hotel Santika", room: "105", room_type: "", smoking: true, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
-    check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", ticket_departure: "", ticket_arrival: "",
+    check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", ticket_departure: "", ticket_return: "",
+    return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "",
     id: uuid(), position: ++counter,
     key: overrides.name.toLowerCase(), ...overrides,
   };
@@ -502,7 +503,7 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
     const before = state.officials;
     state.officials = (body.p_rows as (OfficialRow & { key: string })[]).map((row, i) => {
       const old = before.find((o) => o.key === row.key);
-      return { ticket_departure: old?.ticket_departure ?? "", ticket_arrival: old?.ticket_arrival ?? "", ...row, id: uuid(), position: i + 1 };
+      return { ticket_departure: old?.ticket_departure ?? "", ticket_return: old?.ticket_return ?? "", ...row, id: uuid(), position: i + 1 };
     });
     return json(route, state.officials.length);
   });

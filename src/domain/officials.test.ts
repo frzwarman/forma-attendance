@@ -19,6 +19,7 @@ it("reads the file: columns by header in any order, times as 14.00, Merokok as a
   assert.deepEqual(ipung, {
     name: "Ipung", hotel: "", room: "105", room_type: "", smoking: true, check_in_day: "", check_in_time: "14.00", check_out_day: "",
     check_out_time: "", flight_code: "GA 186", flight_date: "", flight_time: "08.10", from_code: "CGK", to_code: "KNO",
+    return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "",
   });
   assert.equal(sahril.smoking, false);
   assert.equal(sahril.room, "");
@@ -45,8 +46,16 @@ it("builds the cards' data: room only, flight only, airline and city from the co
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).stay, undefined);
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).flight, undefined);
   assert.equal(toOfficial({ ...labayoni, room_type: "" }).stay?.roomType, undefined);
-  assert.deepEqual(official.tickets, { departure: undefined, arrival: undefined });
-  assert.deepEqual(toOfficial({ ...labayoni, ticket_arrival: "tickets/a.pdf" }).tickets, { departure: undefined, arrival: "tickets/a.pdf" });
+  assert.deepEqual(official.tickets, { departure: undefined, return: undefined });
+  assert.deepEqual([official.returnFlight?.code, official.returnFlight?.from.city, official.returnFlight?.to.city], ["GA 181", "Medan", "Jakarta"]);
+  assert.equal(toOfficial({ ...labayoni, return_flight_code: "" }).returnFlight, undefined);
+  assert.deepEqual(toOfficial({ ...labayoni, ticket_return: "tickets/a.pdf" }).tickets, { departure: undefined, return: "tickets/a.pdf" });
+});
+
+it("a return flight needs its own Dari Pulang and Ke Pulang", () => {
+  const head = ["Nama", "Penerbangan Pulang", "Tanggal Pulang", "Jam Pulang", "Dari Pulang", "Ke Pulang"];
+  assert.deepEqual(parseOfficialsFile([head, ["Ipung", "GA 181", "Senin, 21 Des 2026", "15:30", "KNO", "CGK"]])[0].return_flight_time, "15.30");
+  assert.throws(() => parseOfficialsFile([head, ["Ipung", "GA 181", "", "", "KNO", ""]]), /Baris 2 punya penerbangan pulang/);
 });
 
 it("the sample sheet reads back to the same rows", () => {

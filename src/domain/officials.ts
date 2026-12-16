@@ -18,9 +18,15 @@ export type OfficialRow = {
   flight_time: string;
   from_code: string;
   to_code: string;
+  // The return flight (Kepulangan); the columns above are the departure (Keberangkatan).
+  return_flight_code: string;
+  return_flight_date: string;
+  return_flight_time: string;
+  return_from_code: string;
+  return_to_code: string;
 };
 // Uploaded flight tickets: bucket paths ("tickets/…"), empty for none. Not in the file; kept when a list is uploaded.
-export type OfficialTickets = { ticket_departure: string; ticket_arrival: string };
+export type OfficialTickets = { ticket_departure: string; ticket_return: string };
 export type OfficialEntry = OfficialRow & OfficialTickets & { id: string; position: number };
 
 export type Airport = { code: string; city: string };
@@ -28,7 +34,7 @@ export type Flight = { code: string; airline: string; date: string; time: string
 // A day and a time (WIB) as shown, e.g. Jumat, 14.00.
 export type When = { day: string; time: string };
 export type Stay = { hotel: string; room: string; roomType?: string; smoking: boolean; checkIn: When; checkOut: When };
-export type Official = { name: string; stay?: Stay; flight?: Flight; tickets: { departure?: string; arrival?: string } };
+export type Official = { name: string; stay?: Stay; flight?: Flight; returnFlight?: Flight; tickets: { departure?: string; return?: string } };
 
 export const OFFICIALS_MAX = 500;
 export const OFFICIAL_TEXT_MAX = 120;
@@ -43,9 +49,17 @@ const CITIES: Record<string, string> = {
 
 export function toOfficial(row: OfficialRow & Partial<OfficialTickets>): Official {
   const airport = (code: string): Airport => ({ code, city: CITIES[code.toUpperCase()] ?? "" });
+  const flight = (code: string, date: string, time: string, from: string, to: string): Flight => ({
+    code,
+    airline: AIRLINES[code.split(" ")[0].toUpperCase()] ?? "",
+    date,
+    time,
+    from: airport(from),
+    to: airport(to),
+  });
   return {
     name: row.name,
-    tickets: { departure: row.ticket_departure || undefined, arrival: row.ticket_arrival || undefined },
+    tickets: { departure: row.ticket_departure || undefined, return: row.ticket_return || undefined },
     stay: row.room
       ? {
           hotel: row.hotel,
@@ -56,15 +70,9 @@ export function toOfficial(row: OfficialRow & Partial<OfficialTickets>): Officia
           checkOut: { day: row.check_out_day, time: row.check_out_time },
         }
       : undefined,
-    flight: row.flight_code
-      ? {
-          code: row.flight_code,
-          airline: AIRLINES[row.flight_code.split(" ")[0].toUpperCase()] ?? "",
-          date: row.flight_date,
-          time: row.flight_time,
-          from: airport(row.from_code),
-          to: airport(row.to_code),
-        }
+    flight: row.flight_code ? flight(row.flight_code, row.flight_date, row.flight_time, row.from_code, row.to_code) : undefined,
+    returnFlight: row.return_flight_code
+      ? flight(row.return_flight_code, row.return_flight_date, row.return_flight_time, row.return_from_code, row.return_to_code)
       : undefined,
   };
 }
@@ -95,6 +103,11 @@ const COLUMNS: [keyof OfficialRow, string, string][] = [
   ["flight_time", "Jam Terbang", "jamterbang"],
   ["from_code", "Dari", "dari"],
   ["to_code", "Ke", "ke"],
+  ["return_flight_code", "Penerbangan Pulang", "penerbanganpulang"],
+  ["return_flight_date", "Tanggal Pulang", "tanggalpulang"],
+  ["return_flight_time", "Jam Pulang", "jampulang"],
+  ["return_from_code", "Dari Pulang", "daripulang"],
+  ["return_to_code", "Ke Pulang", "kepulang"],
 ];
 export const OFFICIAL_HEADERS = COLUMNS.map(([, header]) => header);
 export const officialsHeaderLabel = (field: keyof OfficialRow) => COLUMNS.find(([key]) => key === field)![1];
@@ -153,8 +166,15 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
       flight_time: clock(text("flight_time")),
       from_code: text("from_code"),
       to_code: text("to_code"),
+      return_flight_code: text("return_flight_code"),
+      return_flight_date: text("return_flight_date"),
+      return_flight_time: clock(text("return_flight_time")),
+      return_from_code: text("return_from_code"),
+      return_to_code: text("return_to_code"),
     };
     if (parsed.flight_code && (!parsed.from_code || !parsed.to_code)) throw new Error(`Baris ${line} punya penerbangan tanpa kolom Dari dan Ke.`);
+    if (parsed.return_flight_code && (!parsed.return_from_code || !parsed.return_to_code))
+      throw new Error(`Baris ${line} punya penerbangan pulang tanpa kolom Dari Pulang dan Ke Pulang.`);
     out.push(parsed);
   });
   if (out.length === 0) throw new Error("Tidak ada nama di file.");
@@ -166,6 +186,8 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
 const sample = (name: string, room: string, room_type: string, smoking: boolean, flight_code: string, flight_time: string): OfficialRow => ({
   name, hotel: "Hotel Santika", room, room_type, smoking, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
   check_out_time: "12.00", flight_code, flight_date: "Jumat, 18 Des 2026", flight_time, from_code: "CGK", to_code: "KNO",
+  return_flight_code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), return_flight_date: "Senin, 21 Des 2026", return_flight_time: "15.30",
+  return_from_code: "KNO", return_to_code: "CGK",
 });
 export const SAMPLE_ROWS: OfficialRow[] = [
   sample("Dr. La Bayoni", "502", "Suite Room", true, "GA 180", "07.00"),

@@ -98,18 +98,19 @@ test("the sheet row of an official carries the hotel and room of the list, found
 test("tickets: only an admin sets them, a path outside tickets/ is refused, a new list keeps them by key, and the phone gets them", async () => {
   await importList([row("Ipung", "ipung"), row("Sahril", "sahril")]);
   await as("authenticated", ADMIN, () =>
-    db.query("update public.guestbook_officials set ticket_departure = 'tickets/a.pdf', ticket_arrival = 'tickets/b.jpg' where key = 'ipung'"),
+    db.query("update public.guestbook_officials set ticket_departure = 'tickets/a.pdf', ticket_return = 'tickets/b.jpg' where key = 'ipung'"),
   );
   await assert.rejects(
-    as("authenticated", ADMIN, () => db.query("update public.guestbook_officials set ticket_arrival = '../x.pdf' where key = 'ipung'")),
+    as("authenticated", ADMIN, () => db.query("update public.guestbook_officials set ticket_return = '../x.pdf' where key = 'ipung'")),
     /check constraint/,
   );
   await as("authenticated", OTHER, async () =>
-    assert.equal((await db.query("update public.guestbook_officials set ticket_arrival = 'tickets/z.pdf' returning id")).rows.length, 0),
+    assert.equal((await db.query("update public.guestbook_officials set ticket_return = 'tickets/z.pdf' returning id")).rows.length, 0),
   );
   // A new list: Ipung is still on it and keeps both tickets; Budi is new and has none; Sahril is gone.
-  await importList([row("Ipung", "ipung", { room: "106" }), row("Budi", "budi")]);
+  await importList([row("Ipung", "ipung", { room: "106", return_flight_code: "GA 181", return_from_code: "KNO", return_to_code: "CGK" }), row("Budi", "budi")]);
   const [ipung, budi] = await stays(["ipung", "budi"]);
-  assert.deepEqual([ipung.room, ipung.ticket_departure, ipung.ticket_arrival], ["106", "tickets/a.pdf", "tickets/b.jpg"]);
-  assert.deepEqual([budi.ticket_departure, budi.ticket_arrival], ["", ""]);
+  assert.deepEqual([ipung.room, ipung.ticket_departure, ipung.ticket_return], ["106", "tickets/a.pdf", "tickets/b.jpg"]);
+  assert.deepEqual([budi.ticket_departure, budi.ticket_return], ["", ""]);
+  assert.deepEqual([ipung.return_flight_code, ipung.return_from_code, ipung.return_to_code, budi.return_flight_code], ["GA 181", "KNO", "CGK", ""]);
 });

@@ -26,6 +26,7 @@ const count = (n: number) => n.toLocaleString("id-ID");
 const EMPTY: OfficialRow = {
   name: "", hotel: "", room: "", room_type: "", smoking: false, check_in_day: "", check_in_time: "", check_out_day: "", check_out_time: "",
   flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "",
+  return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "",
 };
 
 // The officials' room and flight: an admin uploads the list (Excel or CSV), then corrects, adds or removes a
@@ -201,8 +202,11 @@ export function Kamar() {
                     ) : (
                       <Badge label="Tanpa penerbangan" />
                     )}
+                    {entry.return_flight_code && (
+                      <Badge icon={Plane} label={`Pulang ${entry.return_flight_code} · ${entry.return_from_code}→${entry.return_to_code} ${entry.return_flight_time}`.trim()} />
+                    )}
                     {!!entry.ticket_departure && <Badge icon={Ticket} label="Tiket berangkat" tone="gold" />}
-                    {!!entry.ticket_arrival && <Badge icon={Ticket} label="Tiket datang" tone="gold" />}
+                    {!!entry.ticket_return && <Badge icon={Ticket} label="Tiket pulang" tone="gold" />}
                   </Row>
                   {!!(entry.check_in_day || entry.check_out_day) && (
                     <T size={13} color={c.muted}>
@@ -265,19 +269,22 @@ export function Kamar() {
   );
 }
 
-const TEXT_FIELDS: (keyof OfficialRow)[][] = [
-  ["hotel", "room", "room_type"],
-  ["check_in_day", "check_in_time"],
-  ["check_out_day", "check_out_time"],
-  ["flight_code", "flight_date", "flight_time"],
-  ["from_code", "to_code"],
+// The popup's fields in titled sections; the flight sections both read Penerbangan, Tanggal Terbang, Jam Terbang,
+// Dari and Ke (the file's columns for the return flight are told apart by "Pulang").
+const SECTIONS: [string, (keyof OfficialRow)[][]][] = [
+  ["", [["hotel", "room", "room_type"], ["check_in_day", "check_in_time"], ["check_out_day", "check_out_time"]]],
+  ["Keberangkatan", [["flight_code", "flight_date", "flight_time"], ["from_code", "to_code"]]],
+  ["Kepulangan", [["return_flight_code", "return_flight_date", "return_flight_time"], ["return_from_code", "return_to_code"]]],
 ];
+const FIELD_LABEL: Partial<Record<keyof OfficialRow, string>> = {
+  return_flight_code: "Penerbangan", return_flight_date: "Tanggal Terbang", return_flight_time: "Jam Terbang", return_from_code: "Dari", return_to_code: "Ke",
+};
 
 // Ubah or Tambah: every column of one row. The name may not be empty.
 function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClose: () => void; onSave: (row: OfficialRow & OfficialTickets) => Promise<void> }) {
   const c = useTheme();
   const [row, setRow] = useState<OfficialRow & OfficialTickets>(() => {
-    if (!entry) return { ...EMPTY, ticket_departure: "", ticket_arrival: "" };
+    if (!entry) return { ...EMPTY, ticket_departure: "", ticket_return: "" };
     const { id: _id, position: _position, ...rest } = entry;
     return rest;
   });
@@ -287,7 +294,8 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
   async function save() {
     const clean = Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as OfficialRow & OfficialTickets;
     if (!clean.name) return setError("Nama wajib diisi.");
-    if (clean.flight_code && (!clean.from_code || !clean.to_code)) return setError("Isi Dari dan Ke untuk penerbangan.");
+    if (clean.flight_code && (!clean.from_code || !clean.to_code)) return setError("Isi Dari dan Ke untuk penerbangan keberangkatan.");
+    if (clean.return_flight_code && (!clean.return_from_code || !clean.return_to_code)) return setError("Isi Dari dan Ke untuk penerbangan kepulangan.");
     setBusy(true);
     setError("");
     try {
@@ -306,20 +314,29 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
             {entry ? "Ubah nama" : "Tambah nama"}
           </T>
           <Field label="Nama" value={row.name} maxLength={OFFICIAL_TEXT_MAX} editable={!busy} onChangeText={(name) => setRow({ ...row, name })} />
-          {TEXT_FIELDS.map((group) => (
-            <Row key={group[0]} style={{ gap: 12, flexWrap: "wrap" }}>
-              {group.map((field) => (
-                <View key={field} style={{ flex: 1, minWidth: 150 }}>
-                  <Field
-                    label={officialsHeaderLabel(field)}
-                    value={String(row[field])}
-                    maxLength={OFFICIAL_TEXT_MAX}
-                    editable={!busy}
-                    onChangeText={(value) => setRow({ ...row, [field]: value })}
-                  />
-                </View>
+          {SECTIONS.map(([title, groups]) => (
+            <View key={title} style={{ gap: 16 }} role="group" aria-label={title}>
+              {title && (
+                <T size={14} weight="semibold">
+                  {title}
+                </T>
+              )}
+              {groups.map((group) => (
+                <Row key={group[0]} style={{ gap: 12, flexWrap: "wrap" }}>
+                  {group.map((field) => (
+                    <View key={field} style={{ flex: 1, minWidth: 150 }}>
+                      <Field
+                        label={FIELD_LABEL[field] ?? officialsHeaderLabel(field)}
+                        value={String(row[field])}
+                        maxLength={OFFICIAL_TEXT_MAX}
+                        editable={!busy}
+                        onChangeText={(value) => setRow({ ...row, [field]: value })}
+                      />
+                    </View>
+                  ))}
+                </Row>
               ))}
-            </Row>
+            </View>
           ))}
           <Row style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <T size={14} weight="semibold">
@@ -353,7 +370,7 @@ function Tickets({ row, disabled, onChange }: { row: OfficialTickets; disabled: 
   const [error, setError] = useState("");
   const slots: [keyof OfficialTickets, string][] = [
     ["ticket_departure", "keberangkatan"],
-    ["ticket_arrival", "kedatangan"],
+    ["ticket_return", "kepulangan"],
   ];
 
   async function upload(field: keyof OfficialTickets, file: File | null) {

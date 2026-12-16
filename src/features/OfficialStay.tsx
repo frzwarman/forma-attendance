@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { BedDouble, Cigarette, CigaretteOff, Download, Plane, PlaneTakeoff, Ticket } from "../components/icons";
 import { Badge, Button, Card, Row, T } from "../components/ui";
@@ -33,11 +33,21 @@ function FlightSection({ official }: { official: Official }) {
   const [tab, setTab] = useState<"jadwal" | "tiket">("jadwal");
   const tickets = [
     { label: "Tiket keberangkatan", path: official.tickets.departure },
-    { label: "Tiket kedatangan", path: official.tickets.arrival },
+    { label: "Tiket kepulangan", path: official.tickets.return },
   ].flatMap((t) => (t.path ? [{ label: t.label, path: t.path }] : []));
-  const { flight } = official;
-  if (!tickets.length) return flight ? <BoardingPass flight={flight} passenger={official.name} /> : null;
-  const pass = flight ? <BoardingPass flight={flight} passenger={official.name} /> : null;
+  const { flight, returnFlight } = official;
+  // The departure and, once there is one, the return flight: two cards to swipe between.
+  const pass = returnFlight ? (
+    <Carousel
+      cards={[
+        ...(flight ? [{ label: "Keberangkatan", node: <BoardingPass flight={flight} passenger={official.name} title="Keberangkatan" /> }] : []),
+        { label: "Kepulangan", node: <BoardingPass flight={returnFlight} passenger={official.name} title="Kepulangan" /> },
+      ]}
+    />
+  ) : flight ? (
+    <BoardingPass flight={flight} passenger={official.name} />
+  ) : null;
+  if (!tickets.length) return pass;
   const list = <TicketList tickets={tickets} name={official.name} />;
   if (!pass) return list;
   const button = (id: typeof tab, label: string) => (
@@ -71,6 +81,63 @@ function FlightSection({ official }: { official: Official }) {
       </div>
       <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
         {tab === "jadwal" ? pass : list}
+      </div>
+    </View>
+  );
+}
+
+// Cards side by side to swipe (or tap the labels below): each snaps to the full width. With one card, just it.
+function Carousel({ cards }: { cards: { label: string; node: ReactNode }[] }) {
+  const c = useTheme();
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  if (cards.length === 1) return <>{cards[0].node}</>;
+  return (
+    <View style={{ gap: 4 }}>
+      <div
+        ref={track}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label="Penerbangan"
+        onScroll={(event) => setAt(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}
+        style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none", margin: "0 -4px", padding: "0 4px 18px" }}
+      >
+        {cards.map((card, i) => (
+          <div
+            key={card.label}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} dari ${cards.length}: ${card.label}`}
+            style={{ flex: "0 0 100%", boxSizing: "border-box", scrollSnapAlign: "center", padding: "0 4px" }}
+          >
+            {card.node}
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
+        {cards.map((card, i) => (
+          <button
+            key={card.label}
+            type="button"
+            aria-label={`Lihat ${card.label.toLowerCase()}`}
+            aria-current={at === i}
+            onClick={() => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: "smooth" })}
+            style={{
+              minHeight: 36,
+              padding: "0 16px",
+              border: 0,
+              borderRadius: 18,
+              font: "inherit",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: "pointer",
+              color: at === i ? c.onAccent : c.onBackground,
+              backgroundColor: at === i ? c.accent : "rgba(255, 255, 255, 0.16)",
+            }}
+          >
+            {card.label}
+          </button>
+        ))}
       </div>
     </View>
   );
@@ -189,22 +256,22 @@ function Port({ airport, align }: { airport: Airport; align: "left" | "right" })
 
 // A boarding pass: the airline band, the route in large airport codes, then date, time and passenger
 // below a torn-off line.
-function BoardingPass({ flight, passenger }: { flight: Flight; passenger: string }) {
+function BoardingPass({ flight, passenger, title }: { flight: Flight; passenger: string; title?: string }) {
   const c = useTheme();
   return (
     <Card
       elevated
       style={{ padding: 0, overflow: "hidden" }}
-      aria-label={`Penerbangan ${flight.code} ${flight.from.city} ke ${flight.to.city}, ${flight.date} pukul ${flight.time}`}
+      aria-label={`Penerbangan ${title ? `${title.toLowerCase()} ` : ""}${flight.code} ${flight.from.city} ke ${flight.to.city}, ${flight.date} pukul ${flight.time}`}
     >
       <Row style={{ justifyContent: "space-between", paddingHorizontal: 22, paddingVertical: 14, backgroundColor: c.background }}>
-        <Row style={{ gap: 10 }}>
+        <Row style={{ gap: 10, flex: 1, minWidth: 0 }}>
           <PlaneTakeoff size={20} color={c.onBackground} />
           <T size={15} weight="bold" color={c.onBackground}>
-            {flight.airline || "Penerbangan"}
+            {[title, flight.airline || (title ? "" : "Penerbangan")].filter(Boolean).join(" · ")}
           </T>
         </Row>
-        <T size={15} weight="extra" color={c.onBackground} style={{ letterSpacing: 0.8 }}>
+        <T size={15} weight="extra" color={c.onBackground} style={{ letterSpacing: 0.8, flexShrink: 0, marginLeft: 12 }}>
           {flight.code}
         </T>
       </Row>
