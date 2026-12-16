@@ -11,7 +11,10 @@ export function maskPhone(value: string): string {
   return digits.slice(0, 4) + "*".repeat(digits.length - 6) + digits.slice(-2);
 }
 
-export function whatsappLink(value: string): string {
+// The number as WhatsApp addresses it: digits with the country code, 62 for a local 0.
+export function whatsappNumber(value: string): string {
   const digits = phoneDigits(value);
-  return `https://wa.me/${digits.startsWith("0") ? `62${digits.slice(1)}` : digits}`;
+  return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
 }
+
+export const whatsappLink = (value: string): string => `https://wa.me/${whatsappNumber(value)}`;
