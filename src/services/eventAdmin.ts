@@ -109,4 +109,15 @@ export async function uploadMaterial(file: File): Promise<StoredMaterial> {
   return { title: file.name.replace(/\.pdf$/i, ""), file_name: file.name, path, size: file.size };
 }
 
+// A flight ticket: a PDF as is, a picture as a JPEG. Returns the bucket path.
+export async function uploadTicket(file: File): Promise<string> {
+  if (isPdf(file)) {
+    checkPdf(file);
+    const path = `tickets/${crypto.randomUUID()}.pdf`;
+    await put(path, file, "application/pdf");
+    return path;
+  }
+  return (await uploadImage(file, "tickets", "Tiket (PDF atau gambar)", 2400)).path;
+}
+
 export const saveEventContent = (content: EventContent) => updateSettings({ event_content: content });

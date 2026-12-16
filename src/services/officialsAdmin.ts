@@ -1,4 +1,4 @@
-import { normalizeName, type OfficialEntry, type OfficialRow } from "../domain/officials";
+import { normalizeName, type OfficialEntry, type OfficialRow, type OfficialTickets } from "../domain/officials";
 import { getSupabase } from "./supabase";
 
 // PostgREST names a function or table the database does not have: the migration is pending.
@@ -9,7 +9,7 @@ function failure(error: { code?: string; message: string }) {
   return new Error(error.message);
 }
 
-const withKey = (row: OfficialRow) => ({ ...row, key: normalizeName(row.name) });
+const withKey = <T extends OfficialRow>(row: T) => ({ ...row, key: normalizeName(row.name) });
 
 export async function fetchOfficials(): Promise<OfficialEntry[]> {
   const { data, error } = await getSupabase().from("guestbook_officials").select("*").order("position");
@@ -25,7 +25,7 @@ export async function importOfficials(rows: OfficialRow[]): Promise<number> {
 }
 
 // Ubah (with an id) or Tambah (without; goes to the end of the list).
-export async function saveOfficial(row: OfficialRow, id?: string, position?: number): Promise<void> {
+export async function saveOfficial(row: OfficialRow & OfficialTickets, id?: string, position?: number): Promise<void> {
   const table = getSupabase().from("guestbook_officials");
   const { error } = id ? await table.update(withKey(row)).eq("id", id) : await table.insert({ ...withKey(row), position });
   if (error) throw failure(error);

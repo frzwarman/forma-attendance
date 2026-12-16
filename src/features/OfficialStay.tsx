@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { View } from "react-native";
-import { BedDouble, Cigarette, CigaretteOff, Download, Plane, PlaneTakeoff } from "../components/icons";
+import { BedDouble, Cigarette, CigaretteOff, Download, Plane, PlaneTakeoff, Ticket } from "../components/icons";
 import { Badge, Button, Card, Row, T } from "../components/ui";
 import type { Airport, Flight, Official } from "../domain/officials";
+import { eventObjectUrl } from "../services/eventInfo";
 import { useOfficialStays } from "../services/officials";
 import { useTheme } from "../theme";
 import { downloadRoomPng } from "./roomPng";
@@ -17,10 +19,90 @@ export function OfficialStay({ names }: { names: string[] }) {
       {officials.map((official) => (
         <View key={official.name} style={{ gap: 16 }}>
           {official.stay && <RoomCard official={official} />}
-          {official.flight && <BoardingPass flight={official.flight} passenger={official.name} />}
+          <FlightSection official={official} />
         </View>
       ))}
     </>
+  );
+}
+
+// The flight: the boarding pass, and, once an admin uploaded tickets, a second tab Tiket to download them
+// (departure and arrival). With only one of the two there is no tab to choose.
+function FlightSection({ official }: { official: Official }) {
+  const c = useTheme();
+  const [tab, setTab] = useState<"jadwal" | "tiket">("jadwal");
+  const tickets = [
+    { label: "Tiket keberangkatan", path: official.tickets.departure },
+    { label: "Tiket kedatangan", path: official.tickets.arrival },
+  ].flatMap((t) => (t.path ? [{ label: t.label, path: t.path }] : []));
+  const { flight } = official;
+  if (!tickets.length) return flight ? <BoardingPass flight={flight} passenger={official.name} /> : null;
+  const pass = flight ? <BoardingPass flight={flight} passenger={official.name} /> : null;
+  const list = <TicketList tickets={tickets} name={official.name} />;
+  if (!pass) return list;
+  const button = (id: typeof tab, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      aria-selected={tab === id}
+      aria-controls="tab-panel"
+      onClick={() => setTab(id)}
+      style={{
+        flex: 1,
+        minHeight: 44,
+        border: 0,
+        borderRadius: 10,
+        font: "inherit",
+        fontWeight: 700,
+        cursor: "pointer",
+        color: tab === id ? c.onAccent : c.text,
+        backgroundColor: tab === id ? c.accent : "transparent",
+      }}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <View style={{ gap: 12 }}>
+      <div role="tablist" aria-label="Penerbangan" style={{ display: "flex", gap: 4, padding: 4, borderRadius: 14, backgroundColor: c.surface, boxShadow: c.shadow }}>
+        {button("jadwal", "Penerbangan")}
+        {button("tiket", "Tiket")}
+      </div>
+      <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
+        {tab === "jadwal" ? pass : list}
+      </div>
+    </View>
+  );
+}
+
+// Download buttons for the tickets an admin uploaded; the file keeps its type (PDF or JPEG).
+function TicketList({ tickets, name }: { tickets: { label: string; path: string }[]; name: string }) {
+  const c = useTheme();
+  return (
+    <Card elevated style={{ gap: 12 }}>
+      <Row style={{ gap: 10 }}>
+        <Ticket size={22} color={c.accent} />
+        <T size={20} weight="extra" accessibilityRole="header">
+          Tiket pesawat
+        </T>
+      </Row>
+      {tickets.map((ticket) => {
+        const file = `${ticket.label.toLowerCase().replace(/ /g, "-")}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${ticket.path.slice(ticket.path.lastIndexOf("."))}`;
+        return (
+          <a
+            key={ticket.path}
+            href={`${eventObjectUrl(ticket.path)}?download=${encodeURIComponent(file)}`}
+            download={file}
+            aria-label={`Unduh ${ticket.label.toLowerCase()}`}
+            style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "0 16px", borderRadius: 12, textDecoration: "none", color: c.text, fontWeight: 600, backgroundColor: c.inputSurface, border: `1px solid ${c.border}` }}
+          >
+            <Download size={18} color={c.text} />
+            <span style={{ flex: 1 }}>{ticket.label}</span>
+          </a>
+        );
+      })}
+    </Card>
   );
 }
 

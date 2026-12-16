@@ -1,6 +1,6 @@
 import type { Page, Request, Route } from "@playwright/test";
 import type { Poll } from "../../src/domain/evote";
-import type { OfficialEntry, OfficialRow } from "../../src/domain/officials";
+import type { OfficialEntry, OfficialRow, OfficialTickets } from "../../src/domain/officials";
 import type { CheckIn, Settings, WheelEntry, Winner } from "../../src/types/guestbook";
 
 export type Ballot = { poll_id: string; device_id: string; picks: number[] };
@@ -113,10 +113,11 @@ export function wheelEntry(overrides: Partial<WheelEntry> = {}): WheelEntry {
   const n = ++counter;
   return { id: uuid(), position: n, name: `Peserta ${n}`, note: "", prize: "", won_at: null, ...overrides };
 }
-export function officialEntry(overrides: Partial<OfficialRow> & { name: string; key?: string }): StubState["officials"][number] {
+export function officialEntry(overrides: Partial<OfficialRow & OfficialTickets> & { name: string; key?: string }): StubState["officials"][number] {
   return {
     hotel: "Hotel Santika", room: "105", room_type: "", smoking: true, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
-    check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", id: uuid(), position: ++counter,
+    check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", ticket_departure: "", ticket_arrival: "",
+    id: uuid(), position: ++counter,
     key: overrides.name.toLowerCase(), ...overrides,
   };
 }
@@ -497,7 +498,12 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
   await page.route("**/rest/v1/rpc/guestbook_officials_import", (route, request) => {
     const body = parseBody(request);
     state.rpcCalls.push({ name: "guestbook_officials_import", body });
-    state.officials = (body.p_rows as (OfficialRow & { key: string })[]).map((row, i) => ({ ...row, id: uuid(), position: i + 1 }));
+    // Like the function: the tickets of a name still on the list stay.
+    const before = state.officials;
+    state.officials = (body.p_rows as (OfficialRow & { key: string })[]).map((row, i) => {
+      const old = before.find((o) => o.key === row.key);
+      return { ticket_departure: old?.ticket_departure ?? "", ticket_arrival: old?.ticket_arrival ?? "", ...row, id: uuid(), position: i + 1 };
+    });
     return json(route, state.officials.length);
   });
   await page.route("**/rest/v1/rpc/guestbook_official_stays", (route, request) => {

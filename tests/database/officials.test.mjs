@@ -94,3 +94,22 @@ test("the sheet row of an official carries the hotel and room of the list, found
   assert.deepEqual([room("LA  BAYONI").Hotel, room("LA  BAYONI")["Kamar Pejabat"]], ["Hotel Santika", "502"]);
   assert.deepEqual([room("Orang Lain").Hotel, room("Orang Lain")["Kamar Pejabat"]], ["", ""]);
 });
+
+test("tickets: only an admin sets them, a path outside tickets/ is refused, a new list keeps them by key, and the phone gets them", async () => {
+  await importList([row("Ipung", "ipung"), row("Sahril", "sahril")]);
+  await as("authenticated", ADMIN, () =>
+    db.query("update public.guestbook_officials set ticket_departure = 'tickets/a.pdf', ticket_arrival = 'tickets/b.jpg' where key = 'ipung'"),
+  );
+  await assert.rejects(
+    as("authenticated", ADMIN, () => db.query("update public.guestbook_officials set ticket_arrival = '../x.pdf' where key = 'ipung'")),
+    /check constraint/,
+  );
+  await as("authenticated", OTHER, async () =>
+    assert.equal((await db.query("update public.guestbook_officials set ticket_arrival = 'tickets/z.pdf' returning id")).rows.length, 0),
+  );
+  // A new list: Ipung is still on it and keeps both tickets; Budi is new and has none; Sahril is gone.
+  await importList([row("Ipung", "ipung", { room: "106" }), row("Budi", "budi")]);
+  const [ipung, budi] = await stays(["ipung", "budi"]);
+  assert.deepEqual([ipung.room, ipung.ticket_departure, ipung.ticket_arrival], ["106", "tickets/a.pdf", "tickets/b.jpg"]);
+  assert.deepEqual([budi.ticket_departure, budi.ticket_arrival], ["", ""]);
+});

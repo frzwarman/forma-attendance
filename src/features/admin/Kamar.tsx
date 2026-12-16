@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import * as XLSX from "xlsx";
-import { BedDouble, Download, Pencil, Plane, Plus, Trash, Upload } from "../../components/icons";
+import { BedDouble, Download, Pencil, Plane, Plus, Ticket, Trash, Upload } from "../../components/icons";
 import { Modal } from "../../components/Modal";
 import { FileInput } from "../../components/NativeInput";
 import { Badge, Button, Card, Field, IconHeading, Row, T } from "../../components/ui";
@@ -14,9 +14,11 @@ import {
   SAMPLE_ROWS,
   type OfficialEntry,
   type OfficialRow,
+  type OfficialTickets,
 } from "../../domain/officials";
 import { useAdminApi, useOfficials } from "../../services/adminContext";
 import { downloadFile } from "../../services/download";
+import { eventObjectUrl } from "../../services/eventInfo";
 import { useTheme } from "../../theme";
 
 const ACCEPT = ".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -199,6 +201,8 @@ export function Kamar() {
                     ) : (
                       <Badge label="Tanpa penerbangan" />
                     )}
+                    {!!entry.ticket_departure && <Badge icon={Ticket} label="Tiket berangkat" tone="gold" />}
+                    {!!entry.ticket_arrival && <Badge icon={Ticket} label="Tiket datang" tone="gold" />}
                   </Row>
                   {!!(entry.check_in_day || entry.check_out_day) && (
                     <T size={13} color={c.muted}>
@@ -270,10 +274,10 @@ const TEXT_FIELDS: (keyof OfficialRow)[][] = [
 ];
 
 // Ubah or Tambah: every column of one row. The name may not be empty.
-function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClose: () => void; onSave: (row: OfficialRow) => Promise<void> }) {
+function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClose: () => void; onSave: (row: OfficialRow & OfficialTickets) => Promise<void> }) {
   const c = useTheme();
-  const [row, setRow] = useState<OfficialRow>(() => {
-    if (!entry) return EMPTY;
+  const [row, setRow] = useState<OfficialRow & OfficialTickets>(() => {
+    if (!entry) return { ...EMPTY, ticket_departure: "", ticket_arrival: "" };
     const { id: _id, position: _position, ...rest } = entry;
     return rest;
   });
@@ -281,7 +285,7 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
   const [error, setError] = useState("");
 
   async function save() {
-    const clean = Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as OfficialRow;
+    const clean = Object.fromEntries(Object.entries(row).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as OfficialRow & OfficialTickets;
     if (!clean.name) return setError("Nama wajib diisi.");
     if (clean.flight_code && (!clean.from_code || !clean.to_code)) return setError("Isi Dari dan Ke untuk penerbangan.");
     setBusy(true);
@@ -324,6 +328,7 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
             <Button small variant={row.smoking ? "secondary" : "primary"} label="Bebas rokok" disabled={busy} onPress={() => setRow({ ...row, smoking: false })} />
             <Button small variant={row.smoking ? "primary" : "secondary"} label="Merokok" disabled={busy} onPress={() => setRow({ ...row, smoking: true })} />
           </Row>
+          <Tickets row={row} disabled={busy} onChange={(tickets) => setRow({ ...row, ...tickets })} />
           {!!error && (
             <T accessibilityRole="alert" color={c.danger}>
               {error}
@@ -336,5 +341,72 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
         </View>
       </ScrollView>
     </Modal>
+  );
+}
+
+// The flight tickets of one name: a file each for the departure and the arrival, uploaded at once; they are
+// saved with the name (Simpan). Lihat opens the file as the official will get it.
+function Tickets({ row, disabled, onChange }: { row: OfficialTickets; disabled: boolean; onChange: (tickets: Partial<OfficialTickets>) => void }) {
+  const c = useTheme();
+  const api = useAdminApi();
+  const [busy, setBusy] = useState<keyof OfficialTickets>();
+  const [error, setError] = useState("");
+  const slots: [keyof OfficialTickets, string][] = [
+    ["ticket_departure", "keberangkatan"],
+    ["ticket_arrival", "kedatangan"],
+  ];
+
+  async function upload(field: keyof OfficialTickets, file: File | null) {
+    if (!file) return;
+    setBusy(field);
+    setError("");
+    try {
+      onChange({ [field]: await api.uploadTicket(file) });
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(undefined);
+    }
+  }
+
+  return (
+    <View style={{ gap: 10 }}>
+      <T size={14} weight="semibold">
+        Tiket pesawat
+      </T>
+      {slots.map(([field, label]) => (
+        <Row key={field} style={{ gap: 10, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", padding: 12, borderRadius: 12, backgroundColor: c.inputSurface }}>
+          <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
+            <T weight="bold">Tiket {label}</T>
+            <T size={13} color={c.muted}>
+              {busy === field ? "Mengunggah…" : row[field] ? "Sudah diunggah" : "Belum ada berkas"}
+            </T>
+          </View>
+          <Row style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {!!row[field] && (
+              <>
+                <a href={eventObjectUrl(row[field])} target="_blank" rel="noreferrer" aria-label={`Lihat tiket ${label}`} style={{ color: c.text, fontWeight: 600, fontSize: 14 }}>
+                  Lihat
+                </a>
+                <Button small variant="danger" icon={Trash} label="Hapus" accessibilityLabel={`Hapus tiket ${label}`} disabled={disabled || !!busy} onPress={() => onChange({ [field]: "" })} />
+              </>
+            )}
+            <FileInput
+              label={`Unggah tiket ${label}`}
+              buttonLabel={row[field] ? "Ganti" : "Unggah"}
+              icon={Upload}
+              compact
+              accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
+              onChange={(file) => void upload(field, file)}
+            />
+          </Row>
+        </Row>
+      ))}
+      {!!error && (
+        <T accessibilityRole="alert" color={c.danger}>
+          {error}
+        </T>
+      )}
+    </View>
   );
 }

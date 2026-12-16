@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { normalizeName, toOfficial, type Official, type OfficialRow } from "../domain/officials";
+import { normalizeName, toOfficial, type Official, type OfficialRow, type OfficialTickets } from "../domain/officials";
 import { callFunction } from "./rest";
 
 // The officials among the names checked in on this phone, with their room and flight (public page: no supabase-js).
@@ -10,6 +10,6 @@ export function useOfficialStays(names: string[]) {
     queryKey: ["official-stays", keys],
     enabled: keys.length > 0,
     retry: false,
-    queryFn: async (): Promise<Official[]> => (await callFunction<OfficialRow[]>("guestbook_official_stays", { p_keys: keys })).map(toOfficial),
+    queryFn: async (): Promise<Official[]> => (await callFunction<(OfficialRow & Partial<OfficialTickets>)[]>("guestbook_official_stays", { p_keys: keys })).map(toOfficial),
   });
 }

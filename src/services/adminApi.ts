@@ -4,7 +4,7 @@ import { isAdmin, signIn, signOut, useSession } from "./auth";
 import { adminCheckOut, checkOutAll, fetchAllCheckIns, fetchWinners, signedFileUrl, startSession } from "./checkinsAdmin";
 import { fetchWheel, importWheel, removeFromWheel, returnToWheel, spinWheel, updateWheelEntry } from "./draw";
 import { fetchOfficials, importOfficials, removeOfficial, saveOfficial } from "./officialsAdmin";
-import { saveEventContent, uploadBannerImage, uploadMaterial, uploadPdfPages, uploadProfileImage, uploadSlide } from "./eventAdmin";
+import { saveEventContent, uploadBannerImage, uploadMaterial, uploadPdfPages, uploadProfileImage, uploadSlide, uploadTicket } from "./eventAdmin";
 import { closePoll, fetchPollResults, resetPoll, savePoll } from "./evoteAdmin";
 import { fetchFeedback, fetchPollHistory } from "./report";
 import { saveFormFields, updateSettings, uploadBrandImage } from "./settingsAdmin";
@@ -35,6 +35,7 @@ export const adminApi = {
   uploadBannerImage,
   uploadSlide,
   uploadMaterial,
+  uploadTicket,
   saveFormFields,
   fetchPollResults,
   savePoll,

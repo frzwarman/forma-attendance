@@ -45,6 +45,8 @@ it("builds the cards' data: room only, flight only, airline and city from the co
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).stay, undefined);
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).flight, undefined);
   assert.equal(toOfficial({ ...labayoni, room_type: "" }).stay?.roomType, undefined);
+  assert.deepEqual(official.tickets, { departure: undefined, arrival: undefined });
+  assert.deepEqual(toOfficial({ ...labayoni, ticket_arrival: "tickets/a.pdf" }).tickets, { departure: undefined, arrival: "tickets/a.pdf" });
 });
 
 it("the sample sheet reads back to the same rows", () => {

@@ -19,14 +19,16 @@ export type OfficialRow = {
   from_code: string;
   to_code: string;
 };
-export type OfficialEntry = OfficialRow & { id: string; position: number };
+// Uploaded flight tickets: bucket paths ("tickets/…"), empty for none. Not in the file; kept when a list is uploaded.
+export type OfficialTickets = { ticket_departure: string; ticket_arrival: string };
+export type OfficialEntry = OfficialRow & OfficialTickets & { id: string; position: number };
 
 export type Airport = { code: string; city: string };
 export type Flight = { code: string; airline: string; date: string; time: string; from: Airport; to: Airport };
 // A day and a time (WIB) as shown, e.g. Jumat, 14.00.
 export type When = { day: string; time: string };
 export type Stay = { hotel: string; room: string; roomType?: string; smoking: boolean; checkIn: When; checkOut: When };
-export type Official = { name: string; stay?: Stay; flight?: Flight };
+export type Official = { name: string; stay?: Stay; flight?: Flight; tickets: { departure?: string; arrival?: string } };
 
 export const OFFICIALS_MAX = 500;
 export const OFFICIAL_TEXT_MAX = 120;
@@ -39,10 +41,11 @@ const CITIES: Record<string, string> = {
   BDJ: "Banjarmasin", PNK: "Pontianak", MDC: "Manado", LOP: "Lombok", AMQ: "Ambon", DJJ: "Jayapura", BTJ: "Banda Aceh", TKG: "Lampung",
 };
 
-export function toOfficial(row: OfficialRow): Official {
+export function toOfficial(row: OfficialRow & Partial<OfficialTickets>): Official {
   const airport = (code: string): Airport => ({ code, city: CITIES[code.toUpperCase()] ?? "" });
   return {
     name: row.name,
+    tickets: { departure: row.ticket_departure || undefined, arrival: row.ticket_arrival || undefined },
     stay: row.room
       ? {
           hotel: row.hotel,
