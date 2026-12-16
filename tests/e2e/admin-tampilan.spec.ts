@@ -58,3 +58,42 @@ test("a settings save the database refuses explains the missing admin right", as
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("tidak memiliki izin admin");
 });
+
+test("the corner illustration can be replaced, hidden, and put back to the built-in sphere", async ({ page }) => {
+  const fixture = path.resolve("tests/fixtures/sample-2400.png");
+  if (!fs.existsSync(fixture)) execSync("node scripts/make-test-fixtures.cjs", { stdio: "ignore" });
+  const state = await installSupabaseStub(page);
+  const art = page.getByTestId("event-illustration");
+  await page.goto("/registrasi");
+  await expect(art).toBeVisible();
+  await expect(art.locator("img")).toHaveCount(1); // the built-in sphere, on its halo
+
+  await page.goto("/admin");
+  await signInAsAdmin(page);
+  await page.getByRole("link", { name: "Tampilan" }).click();
+  await page.getByLabel("Ilustrasi pojok kanan atas", { exact: true }).setInputFiles(fixture);
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Tampilan disimpan.", { exact: true })).toBeVisible();
+  expect(state.uploads.at(-1)?.bucket).toBe("guestbook-brand");
+  expect(state.settings.illustration_path).toMatch(/^illustration-\d+\.(png|jpg)$/);
+  await page.goto("/registrasi");
+  await expect(art).toHaveAttribute("src", /guestbook-brand\/illustration-\d+/);
+
+  await page.goto("/admin/tampilan");
+  await page.getByRole("button", { name: "Sembunyikan ilustrasi", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Tampilan disimpan.", { exact: true })).toBeVisible();
+  expect(state.settings.illustration_hidden).toBe(true);
+  await page.goto("/registrasi");
+  await expect(page.getByRole("heading", { name: "Buku Tamu" })).toBeVisible();
+  await expect(art).toHaveCount(0);
+
+  await page.goto("/admin/tampilan");
+  await page.getByRole("button", { name: "Tampilkan ilustrasi", exact: true }).click();
+  await page.getByRole("button", { name: "Pakai bola bawaan", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Tampilan disimpan.", { exact: true })).toBeVisible();
+  expect(state.settings.illustration_path).toBeNull();
+  await page.goto("/registrasi");
+  await expect(art.locator("img")).toHaveCount(1);
+});

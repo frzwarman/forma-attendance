@@ -3,7 +3,7 @@ import { Asset } from "expo-asset";
 import { RotateCcw, Save } from "../../components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
-import { Sphere } from "../../components/Brand";
+import { Illustration } from "../../components/Brand";
 import { ColorInput, FileInput } from "../../components/NativeInput";
 import { Button, Card, Divider, Field, Row, SectionTitle, T } from "../../components/ui";
 import { BAWASLU, isHexColor, type ThemeColors } from "../../domain/theme";
@@ -18,6 +18,8 @@ type Draft = ThemeColors & {
   whatsapp_number: string;
   logo_path: string | null;
   background_path: string | null;
+  illustration_path: string | null;
+  illustration_hidden: boolean;
 };
 const fromSettings = (settings: Settings): Draft => ({
   ...settingsColors(settings),
@@ -26,6 +28,8 @@ const fromSettings = (settings: Settings): Draft => ({
   whatsapp_number: settings.whatsapp_number ?? "",
   logo_path: settings.logo_path,
   background_path: settings.background_path,
+  illustration_path: settings.illustration_path ?? null,
+  illustration_hidden: settings.illustration_hidden ?? false,
 });
 const bundledLogo = require("../../../assets/brand/bawaslu-logo.png");
 const bundledBackground = require("../../../assets/brand/bawaslu-background.jpg");
@@ -67,11 +71,13 @@ function TampilanForm({ initial }: { initial: Settings }) {
   const [draft, setDraft] = useState<Draft>(() => fromSettings(initial));
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
+  const [illustrationFile, setIllustrationFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const logoPreview = useObjectUrl(logoFile);
   const backgroundPreview = useObjectUrl(backgroundFile);
+  const illustrationPreview = useObjectUrl(illustrationFile);
   const update = (patch: Partial<Draft>) => {
     setSaved(false);
     setDraft({ ...draft, ...patch });
@@ -98,12 +104,15 @@ function TampilanForm({ initial }: { initial: Settings }) {
         text_color: draft.text.toLowerCase(),
         logo_path: logoFile ? await api.uploadBrandImage("logo", logoFile) : draft.logo_path,
         background_path: backgroundFile ? await api.uploadBrandImage("background", backgroundFile) : draft.background_path,
+        illustration_path: illustrationFile ? await api.uploadBrandImage("illustration", illustrationFile) : draft.illustration_path,
+        illustration_hidden: draft.illustration_hidden,
       };
       const next = await api.updateSettings(patch);
       client.setQueryData(["settings"], next);
       setDraft(fromSettings(next));
       setLogoFile(null);
       setBackgroundFile(null);
+      setIllustrationFile(null);
       setSaved(true);
     } catch (cause) {
       setError((cause as Error).message);
@@ -137,6 +146,37 @@ function TampilanForm({ initial }: { initial: Settings }) {
       <SectionTitle title="Gambar" description="Logo tampil di atas kapsul putih; latar diperkecil otomatis ke 1920 px." />
       <FileInput label="Logo" accept="image/png,image/jpeg,image/webp" hint="PNG transparan dianjurkan" onChange={(file) => { setSaved(false); setLogoFile(file); }} />
       <FileInput label="Gambar latar" accept="image/png,image/jpeg,image/webp" hint="Foto atau key visual acara" onChange={(file) => { setSaved(false); setBackgroundFile(file); }} />
+      <FileInput
+        label="Ilustrasi pojok kanan atas"
+        accept="image/png,image/jpeg,image/webp"
+        hint="Bawaan: bola jaringan Bawaslu. PNG transparan dianjurkan"
+        onChange={(file) => {
+          setSaved(false);
+          setIllustrationFile(file);
+          if (file) setDraft({ ...draft, illustration_hidden: false });
+        }}
+      />
+      <Row style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Button
+          small
+          variant="secondary"
+          label={draft.illustration_hidden ? "Tampilkan ilustrasi" : "Sembunyikan ilustrasi"}
+          disabled={busy}
+          onPress={() => update({ illustration_hidden: !draft.illustration_hidden })}
+        />
+        {(draft.illustration_path || illustrationFile) && (
+          <Button
+            small
+            variant="ghost"
+            label="Pakai bola bawaan"
+            disabled={busy}
+            onPress={() => {
+              setIllustrationFile(null);
+              update({ illustration_path: null, illustration_hidden: false });
+            }}
+          />
+        )}
+      </Row>
       <Divider />
       <SectionTitle title="Warna" description="Empat warna dasar; warna lainnya diturunkan otomatis." />
       <Row style={{ gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -155,7 +195,8 @@ function TampilanForm({ initial }: { initial: Settings }) {
           onPress={() => {
             setLogoFile(null);
             setBackgroundFile(null);
-            update({ ...BAWASLU, logo_path: null, background_path: null });
+            setIllustrationFile(null);
+            update({ ...BAWASLU, logo_path: null, background_path: null, illustration_path: null, illustration_hidden: false });
           }}
         />
       </Row>
@@ -201,7 +242,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
               fontFamily: FONT_STACK,
             }}
           >
-            <Preview draft={draft} logoSrc={logoSrc} />
+            <Preview draft={draft} logoSrc={logoSrc} illustrationSrc={illustrationPreview} />
           </div>
         </div>
       </ThemeProvider>
@@ -226,7 +267,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
   );
 }
 
-function Preview({ draft, logoSrc }: { draft: Draft; logoSrc: string }) {
+function Preview({ draft, logoSrc, illustrationSrc }: { draft: Draft; logoSrc: string; illustrationSrc: string | null }) {
   const c = useTheme();
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
@@ -234,7 +275,7 @@ function Preview({ draft, logoSrc }: { draft: Draft; logoSrc: string }) {
         <div style={{ display: "inline-flex", padding: "7px 12px", borderRadius: 999, backgroundColor: "#ffffff" }}>
           <img alt="" src={logoSrc} style={{ width: 110, height: "auto", display: "block" }} />
         </div>
-        <Sphere width={96} />
+        <Illustration width={96} path={draft.illustration_path} hidden={draft.illustration_hidden} src={illustrationSrc} />
       </div>
       <T size={22} weight="extra" color={c.onBackground}>
         {draft.event_name || "Buku Tamu"}

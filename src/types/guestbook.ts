@@ -10,6 +10,10 @@ export type Settings = {
   surface_color: string;
   text_color: string;
   whatsapp_number: string | null;
+  // The picture in the top right corner: an uploaded one (guestbook-brand bucket), or hidden; the built-in sphere
+  // otherwise. Absent until migration 20261218000000_guestbook_illustration.sql is applied.
+  illustration_path?: string | null;
+  illustration_hidden?: boolean;
   // The Info acara content (see src/domain/eventContent.ts); absent until migration
   // 20261030000000_guestbook_event_content.sql is applied, null until an admin saves it.
   event_content?: unknown;

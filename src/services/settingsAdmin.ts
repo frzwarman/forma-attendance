@@ -17,10 +17,10 @@ export async function updateSettings(patch: Partial<Omit<Settings, "id" | "updat
 }
 
 // Logos keep PNG/WebP transparency when small; everything else is re-encoded as JPEG.
-export async function uploadBrandImage(kind: "logo" | "background", file: File): Promise<string> {
+export async function uploadBrandImage(kind: "logo" | "background" | "illustration", file: File): Promise<string> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Gambar harus berupa JPG, PNG, atau WebP");
-  const keep = kind === "logo" && file.type !== "image/jpeg" && file.size <= 1024 * 1024;
-  const blob = keep ? file : await compressImage(file, kind === "logo" ? 1200 : 1920);
+  const keep = kind !== "background" && file.type !== "image/jpeg" && file.size <= 1024 * 1024;
+  const blob = keep ? file : await compressImage(file, kind === "background" ? 1920 : 1200);
   const extension = keep ? (file.type === "image/webp" ? "webp" : "png") : "jpg";
   const path = `${kind}-${Date.now()}.${extension}`;
   const { error } = await getSupabase()

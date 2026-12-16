@@ -89,6 +89,15 @@ export function Sphere({ width, testID }: { width: number; testID?: string }) {
   );
 }
 
+// The corner picture of the header: the admin's own (Tampilan), else the built-in sphere; nothing once hidden.
+// src: a picture to show instead, e.g. a file chosen but not yet saved.
+export function Illustration({ width, testID, path, hidden, src }: { width: number; testID?: string; path?: string | null; hidden?: boolean; src?: string | null }) {
+  if (hidden) return null;
+  const url = src ?? brandImageUrl(path ?? null);
+  if (!url) return <Sphere width={width} testID={testID} />;
+  return <img data-testid={testID} alt="" aria-hidden src={url} style={{ width, maxHeight: width, objectFit: "contain", flexShrink: 0, display: "block" }} />;
+}
+
 // title: in place of the event name and welcome text (which asks to check in), e.g. after check-in.
 export function EventHeader({ title }: { title?: string }) {
   const c = useTheme();
@@ -104,7 +113,7 @@ export function EventHeader({ title }: { title?: string }) {
         <View style={{ paddingTop: 8 }}>
           <Logo width={logoWidth} />
         </View>
-        <Sphere width={art} testID="event-illustration" />
+        <Illustration width={art} testID="event-illustration" path={settings.illustration_path} hidden={settings.illustration_hidden} />
       </View>
       <View style={{ gap: 8 }}>
         <T size={34} weight="extra" color={c.onBackground} accessibilityRole="header" style={{ maxWidth: 520 }}>
