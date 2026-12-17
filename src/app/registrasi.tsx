@@ -44,8 +44,8 @@ export default function Registrasi() {
   // for that number brings no check-out code, so nothing is kept on the phone, yet it is a check-in.
   const [checkedInAt, setCheckedInAt] = useState<string>();
   // Its name too, for the officials' room and flight cards, as typed (any capitals).
-  const [checkedInName, setCheckedInName] = useState<string>();
-  const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
+const [checkedInName, setCheckedInName] = useState<string>();
+const [checkedInPhone, setCheckedInPhone] = useState<string>();  const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
   const mode = view === "checkedIn" && (!sessionKnown || here) ? "checkedIn" : "form";
   // Moved on to the form while scrolled down the event information: start it at the top.
   useEffect(() => {
@@ -62,16 +62,18 @@ export default function Registrasi() {
   }
 
   function checkedIn(details: CheckInDetails) {
-    if (details.token) rememberCheckIn({ token: details.token, name: details.name, at: details.at });
-    else refreshCheckIn(details.name, details.at);
-    setEntries(storedCheckIns());
-    setCheckedInAt(details.at);
-    setCheckedInName(details.name);
-    setView("checkedIn");
-    setGoodbye(undefined);
-    setThanks(details);
-    toTop();
-  }
+  if (details.token) rememberCheckIn({ token: details.token, name: details.name, phone: details.phone, at: details.at });
+  else refreshCheckIn(details.name, details.phone, details.at);
+
+  setEntries(storedCheckIns());
+  setCheckedInAt(details.at);
+  setCheckedInName(details.name);
+  setCheckedInPhone(details.phone);
+  setView("checkedIn");
+  setGoodbye(undefined);
+  setThanks(details);
+  toTop();
+}
 
   return (
     <>
@@ -109,7 +111,14 @@ export default function Registrasi() {
                     />
                   </section>
                 )}
-                <OfficialStay names={[...live.map((entry) => entry.name), ...(checkedInName && checkedInAt && inSession(checkedInAt, session.data) ? [checkedInName] : [])]} />
+                <OfficialStay
+  phones={[
+    ...live.map((entry) => entry.phone).filter(Boolean),
+    ...(checkedInPhone && checkedInAt && inSession(checkedInAt, session.data)
+      ? [checkedInPhone]
+      : []),
+  ]}
+/>
                 <EventGuide />
                 {/* Last: Kesan & Pesan, then check-out at the very bottom. The newest check-in on this phone sends it.
                     No key: CheckOut's key is the same code, and siblings must not share one. */}

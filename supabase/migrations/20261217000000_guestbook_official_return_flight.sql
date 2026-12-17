@@ -39,12 +39,12 @@ begin
     if v_name = '' then raise exception 'Nama di baris % kosong', v_n; end if;
     v_key := btrim(coalesce(v_row ->> 'key', ''));
     insert into public.guestbook_officials (
-      position, key, name, hotel, room, room_type, smoking, check_in_day, check_in_time, check_out_day, check_out_time,
+      position, key, name, phone, hotel, room, room_type, smoking, check_in_day, check_in_time, check_out_day, check_out_time,
       flight_code, flight_date, flight_time, from_code, to_code,
       return_flight_code, return_flight_date, return_flight_time, return_from_code, return_to_code,
       ticket_departure, ticket_return
     ) values (
-      v_n, v_key, v_name,
+      v_n, v_key, v_name, btrim(coalesce(v_row ->> 'phone', '')),
       btrim(coalesce(v_row ->> 'hotel', '')), btrim(coalesce(v_row ->> 'room', '')), btrim(coalesce(v_row ->> 'room_type', '')),
       coalesce((v_row ->> 'smoking')::boolean, false),
       btrim(coalesce(v_row ->> 'check_in_day', '')), btrim(coalesce(v_row ->> 'check_in_time', '')),

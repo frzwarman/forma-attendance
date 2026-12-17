@@ -26,6 +26,7 @@ const ACCEPT = ".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vn
 const count = (n: number) => n.toLocaleString("id-ID");
 const EMPTY: OfficialRow = {
   name: "",
+  phone: "",
   hotel: "",
   room: "",
   room_type: "",

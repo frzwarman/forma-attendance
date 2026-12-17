@@ -2,8 +2,12 @@ import { callFunction } from "./rest";
 
 // Check-ins made on this phone, so the attendee can check out with one tap later.
 const KEY = "guestbook.checkouts";
-export type StoredCheckIn = { token: string; name: string; at: string };
-
+export type StoredCheckIn = {
+  token: string;
+  name: string;
+  phone: string;
+  at: string;
+};
 // All of them; the page shows those of the current session only (inSession in ./session.ts).
 export function storedCheckIns(): StoredCheckIn[] {
   try {
@@ -26,10 +30,10 @@ function save(entries: StoredCheckIn[]) {
 
 // A repeat check-in brings a new code that replaces the person's earlier one.
 export const rememberCheckIn = (entry: StoredCheckIn) =>
-  save([...storedCheckIns().filter((stored) => stored.token !== entry.token && stored.name !== entry.name), entry]);
+  save([...storedCheckIns().filter((stored) => stored.token !== entry.token && stored.name !== entry.name && stored.phone !== entry.phone), entry]);
 // A repeat check-in without a code (the name typed differs from the stored one) moves the time on.
-export const refreshCheckIn = (name: string, at: string) =>
-  save(storedCheckIns().map((stored) => (stored.name === name ? { ...stored, at } : stored)));
+export const refreshCheckIn = (name: string, phone: string, at: string) =>
+  save(storedCheckIns().map((stored) => (stored.name === name && stored.phone === phone ? { ...stored, at } : stored) ));
 export const forgetCheckIn = (token: string) => save(storedCheckIns().filter((stored) => stored.token !== token));
 
 export type CheckOutResult = { status: "checked_out" | "already"; name: string; checked_out_at: string };

@@ -5,6 +5,7 @@
 // without a room shows no room card, one without a flight code no flight card.
 export type OfficialRow = {
   name: string;
+  phone: string;
   hotel: string;
   room: string;
   room_type: string;
@@ -181,6 +182,7 @@ export function normalizeName(name: string) {
 // The file: row 1 names the columns (any case, spaces and dashes ignored); these are all there is.
 const COLUMNS: [keyof OfficialRow, string, string][] = [
   ["name", "Nama", "nama"],
+  ["phone", "Nomor Telepon", "nomortelepon"],
   ["hotel", "Hotel", "hotel"],
   ["room", "Kamar", "kamar"],
   ["room_type", "Tipe Kamar", "tipekamar"],
@@ -240,10 +242,16 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
     if (!key) throw new Error(`Nama di baris ${line} harus berisi huruf.`);
     if (seen.has(key)) throw new Error(`Nama di baris ${line} sama dengan baris ${seen.get(key)}.`);
     seen.set(key, line);
+    const phone = text("phone");
+
+if (!phone || !/^\+?[\d\s().-]{8,32}$/.test(phone)) {
+  throw new Error(`Nomor Telepon di baris ${line} tidak valid.`);
+}
     const smoking = get("smoking").toLowerCase();
     if (!YES.has(smoking) && !NO.has(smoking)) throw new Error(`Merokok di baris ${line} harus Ya atau Tidak.`);
     const parsed: OfficialRow = {
       name,
+      phone,
       hotel: text("hotel"),
       room: text("room"),
       room_type: text("room_type"),
@@ -262,6 +270,8 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
       return_flight_time: clock(text("return_flight_time")),
       return_from_code: text("return_from_code"),
       return_to_code: text("return_to_code"),
+      departure_flights: [],
+      return_flights: [],
     };
     if (parsed.flight_code && (!parsed.from_code || !parsed.to_code)) throw new Error(`Baris ${line} punya penerbangan tanpa kolom Dari dan Ke.`);
     if (parsed.return_flight_code && (!parsed.return_from_code || !parsed.return_to_code))
@@ -274,20 +284,36 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
 }
 
 // What "Unduh contoh" gives: the header and a few rows to overwrite. MOCK data until the real list arrives.
-const sample = (name: string, room: string, room_type: string, smoking: boolean, flight_code: string, flight_time: string): OfficialRow => ({
-  name, hotel: "Hotel Santika", room, room_type, smoking, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
+const sample = (name: string, phone: string, room: string, room_type: string, smoking: boolean, flight_code: string, flight_time: string): OfficialRow => ({
+  name,
+  phone,
+  hotel: "Hotel Santika", room, room_type, smoking, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
   check_out_time: "12.00", flight_code, flight_date: "Jumat, 18 Des 2026", flight_time, from_code: "CGK", to_code: "KNO",
   return_flight_code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), return_flight_date: "Senin, 21 Des 2026", return_flight_time: "15.30",
   return_from_code: "KNO", return_to_code: "CGK", departure_flights: [{ code: flight_code, date: "2026-12-18", from_code: "CGK", to_code: "KNO", departure_time: flight_time, arrival_time: "16.00" }],
   return_flights: [{ code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), date: "2026-12-21", from_code: "KNO", to_code: "CGK", departure_time: "15.30", arrival_time: "17.00" }],
 });
 export const SAMPLE_ROWS: OfficialRow[] = [
-  sample("Dr. La Bayoni", "502", "Suite Room", true, "GA 180", "07.00"),
-  sample("Yusti Erlina", "503", "Suite Room", false, "GA 182", "09.30"),
-  sample("Eliazar Barus", "202", "Single", false, "ID 6884", "06.15"),
-  sample("Ipung", "105", "", true, "GA 186", "08.10"),
+  sample("Dr. La Bayoni", "081234567890", "502", "Suite Room", true, "GA 180", "07.00"),
+  sample("Yusti Erlina", "081234567891", "503", "Suite Room", false, "GA 182", "09.30"),
+  sample("Eliazar Barus", "081234567892", "202", "Single", false, "ID 6884", "06.15"),
+  sample("Ipung", "081234567893", "105", "", true, "GA 186", "08.10"),
 ];
 export const officialsSheet = (rows: OfficialRow[]): string[][] => [
   OFFICIAL_HEADERS,
   ...rows.map((row) => COLUMNS.map(([field]) => (field === "smoking" ? (row.smoking ? "Ya" : "Tidak") : String(row[field])))),
 ];
+
+export function normalizePhone(phone: unknown): string {
+  if (typeof phone !== "string" && typeof phone !== "number") {
+    return "";
+  }
+
+  const digits = String(phone).replace(/\D/g, "");
+
+  if (digits.startsWith("62") && digits.length > 8) {
+    return `0${digits.slice(2)}`;
+  }
+
+  return digits;
+}

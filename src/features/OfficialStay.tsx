@@ -10,10 +10,17 @@ import { downloadRoomPng } from "./roomPng";
 
 // For each official checked in on this phone, a hotel room card and a boarding-pass flight card.
 // Other attendees see nothing.
-export function OfficialStay({ names }: { names: string[] }) {
-  // The list is the admin's (Kamar & Penerbangan), matched by name however it is typed.
-  const officials = useOfficialStays(names).data ?? [];
+export function OfficialStay({ phones }: { phones: string[] }) {
+  const uniquePhones = [...new Set(phones.filter(Boolean))];
+
+  console.log("OfficialStay phones:", uniquePhones);
+
+  const officials = useOfficialStays(uniquePhones).data ?? [];
+
+  console.log("OfficialStay officials:", officials);
+
   if (!officials.length) return null;
+
   return (
     <>
       {officials.map((official) => (
