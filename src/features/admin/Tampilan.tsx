@@ -1,11 +1,21 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Asset } from "expo-asset";
-import { RotateCcw, Save } from "../../components/icons";
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash } from "../../components/icons";
 import { useEffect, useMemo, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { Illustration } from "../../components/Brand";
 import { ColorInput, FileInput } from "../../components/NativeInput";
 import { Button, Card, Divider, Field, Row, SectionTitle, T } from "../../components/ui";
+import {
+  checkLinkButtons,
+  DEFAULT_LINK_BUTTONS,
+  LINK_BUTTONS_MAX,
+  LINK_LABEL_MAX,
+  LINK_MESSAGE_MAX,
+  parseLinkButtons,
+  type LinkButton,
+  type LinkPage,
+} from "../../domain/linkButtons";
 import { BAWASLU, isHexColor, type ThemeColors } from "../../domain/theme";
 import { useAdminApi } from "../../services/adminContext";
 import { brandImageUrl, settingsColors, useSettings } from "../../services/settings";
@@ -20,6 +30,7 @@ type Draft = ThemeColors & {
   background_path: string | null;
   illustration_path: string | null;
   illustration_hidden: boolean;
+  link_buttons: LinkButton[];
 };
 const fromSettings = (settings: Settings): Draft => ({
   ...settingsColors(settings),
@@ -30,6 +41,7 @@ const fromSettings = (settings: Settings): Draft => ({
   background_path: settings.background_path,
   illustration_path: settings.illustration_path ?? null,
   illustration_hidden: settings.illustration_hidden ?? false,
+  link_buttons: parseLinkButtons(settings.link_buttons) ?? DEFAULT_LINK_BUTTONS,
 });
 const bundledLogo = require("../../../assets/brand/bawaslu-logo.png");
 const bundledBackground = require("../../../assets/brand/bawaslu-background.jpg");
@@ -106,6 +118,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
         background_path: backgroundFile ? await api.uploadBrandImage("background", backgroundFile) : draft.background_path,
         illustration_path: illustrationFile ? await api.uploadBrandImage("illustration", illustrationFile) : draft.illustration_path,
         illustration_hidden: draft.illustration_hidden,
+        link_buttons: checkLinkButtons(draft.link_buttons),
       };
       const next = await api.updateSettings(patch);
       client.setQueryData(["settings"], next);
@@ -177,6 +190,8 @@ function TampilanForm({ initial }: { initial: Settings }) {
           />
         )}
       </Row>
+      <Divider />
+      <LinkButtonsEditor buttons={draft.link_buttons} disabled={busy} onChange={(link_buttons) => update({ link_buttons })} />
       <Divider />
       <SectionTitle title="Warna" description="Empat warna dasar; warna lainnya diturunkan otomatis." />
       <Row style={{ gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -289,6 +304,69 @@ function Preview({ draft, logoSrc, illustrationSrc }: { draft: Draft; logoSrc: s
         <View style={{ height: 38, borderRadius: 10, backgroundColor: c.inputSurface, borderWidth: 1, borderColor: c.border }} />
         <Button label="Kirim" onPress={() => {}} />
       </Card>
+    </View>
+  );
+}
+
+const TYPES: { id: LinkPage | "wa"; label: string }[] = [
+  { id: "registrasi", label: "Registrasi" },
+  { id: "vote", label: "E-Vote" },
+  { id: "informasi", label: "Rundown" },
+  { id: "wa", label: "WhatsApp" },
+];
+
+// The buttons on the event link's page, in order: each goes to a page of the site or opens a WhatsApp chat.
+function LinkButtonsEditor({ buttons, disabled, onChange }: { buttons: LinkButton[]; disabled: boolean; onChange: (buttons: LinkButton[]) => void }) {
+  const c = useTheme();
+  const set = (i: number, button: LinkButton) => onChange(buttons.map((b, at) => (at === i ? button : b)));
+  const move = (i: number, by: number) => {
+    const next = [...buttons];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    onChange(next);
+  };
+  const pick = (i: number, type: LinkPage | "wa") => {
+    const old = buttons[i];
+    set(i, type === "wa" ? { kind: "wa", label: old.label, phone: old.kind === "wa" ? old.phone : "", message: old.kind === "wa" ? old.message : "" } : { kind: "page", label: old.label, page: type });
+  };
+  return (
+    <View style={{ gap: 14 }} role="group" aria-label="Tombol halaman tautan">
+      <SectionTitle title="Halaman tautan" description="Tombol di halaman yang dibuka tautan dan kode QR acara: ke halaman situs atau ke chat WhatsApp (nomor panitia, hotel, tiket, dan seterusnya)." />
+      {buttons.map((button, i) => {
+        const type = button.kind === "wa" ? "wa" : button.page;
+        return (
+          <View key={i} role="group" aria-label={`Tombol ${i + 1}`} style={{ gap: 10, padding: 14, borderRadius: 14, backgroundColor: c.inputSurface }}>
+            <Field label="Nama tombol" value={button.label} maxLength={LINK_LABEL_MAX} editable={!disabled} onChangeText={(label) => set(i, { ...button, label })} />
+            <Row style={{ gap: 6, flexWrap: "wrap" }}>
+              {TYPES.map((t) => (
+                <Button key={t.id} small variant={type === t.id ? "primary" : "secondary"} label={t.label} accessibilityLabel={`Tombol ${i + 1} ke ${t.label}`} disabled={disabled} onPress={() => pick(i, t.id)} />
+              ))}
+            </Row>
+            {button.kind === "wa" && (
+              <>
+                <Field label="Nomor WhatsApp" value={button.phone} onChangeText={(phone) => set(i, { ...button, phone })} keyboardType="phone-pad" placeholder="0822-8382-8635" editable={!disabled} />
+                <Field label="Pesan awal (opsional)" value={button.message} maxLength={LINK_MESSAGE_MAX} onChangeText={(message) => set(i, { ...button, message })} placeholder="Halo, saya ingin bertanya tentang tiket." editable={!disabled} />
+              </>
+            )}
+            <Row style={{ gap: 8, flexWrap: "wrap" }}>
+              <Button small variant="secondary" icon={ArrowUp} label="Naik" accessibilityLabel={`Naikkan tombol ${i + 1}`} disabled={disabled || i === 0} onPress={() => move(i, -1)} />
+              <Button small variant="secondary" icon={ArrowDown} label="Turun" accessibilityLabel={`Turunkan tombol ${i + 1}`} disabled={disabled || i === buttons.length - 1} onPress={() => move(i, 1)} />
+              <Button small variant="danger" icon={Trash} label="Hapus" accessibilityLabel={`Hapus tombol ${i + 1}`} disabled={disabled} onPress={() => onChange(buttons.filter((_, at) => at !== i))} />
+            </Row>
+          </View>
+        );
+      })}
+      {!buttons.length && <T color={c.muted}>Belum ada tombol: halaman tautan kosong.</T>}
+      <Row style={{ gap: 8, flexWrap: "wrap" }}>
+        <Button
+          small
+          variant="secondary"
+          icon={Plus}
+          label="Tambah tombol"
+          disabled={disabled || buttons.length >= LINK_BUTTONS_MAX}
+          onPress={() => onChange([...buttons, { kind: "wa", label: "", phone: "", message: "" }])}
+        />
+        <Button small variant="ghost" label="Kembalikan bawaan" disabled={disabled} onPress={() => onChange(DEFAULT_LINK_BUTTONS)} />
+      </Row>
     </View>
   );
 }

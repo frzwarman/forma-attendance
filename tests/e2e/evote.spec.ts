@@ -10,7 +10,8 @@ test("the link page at / shows the event name without the welcome text, opens E-
   await installSupabaseStub(page, { intro: true, settings: { event_name: "Rakernas Bawaslu 2026", welcome_text: welcome }, polls: [pollRow()] });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Rakernas Bawaslu 2026" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Selamat Datang" })).toBeVisible();
+  await expect(page.getByText("Rakernas Bawaslu 2026", { exact: true })).toBeVisible();
   // Name and welcome text come from the same settings: with the name shown, the text would be too.
   await expect(page.getByText(welcome)).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Informasi acara" })).toHaveCount(0);

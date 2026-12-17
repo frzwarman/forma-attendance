@@ -223,7 +223,7 @@ function Pages({ doc }: { doc: PagedDoc }) {
 }
 
 // One page at a time: swipe, the arrow buttons, or the arrow keys once focused (as in the event slideshow).
-function PageSlider({ doc }: { doc: PagedDoc }) {
+export function PageSlider({ doc }: { doc: PagedDoc }) {
   const c = useTheme();
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);

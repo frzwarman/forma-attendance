@@ -49,7 +49,7 @@ export function Backdrop({ children, scrollRef }: { children: ReactNode; scrollR
 }
 
 // "pill" places the logo on a white capsule for dark grounds; "bare" is for white surfaces.
-export function Logo({ width = 200, variant = "pill" }: { width?: number; variant?: "pill" | "bare" }) {
+export function Logo({ width = 200, variant = "pill", centered = false }: { width?: number; variant?: "pill" | "bare"; centered?: boolean }) {
   const { settings } = useSettings();
   const src = brandImageUrl(settings.logo_path) ?? bundledUri(bundled.logo);
   const image = <img alt={settings.event_name} src={src} style={{ width, height: "auto", display: "block" }} />;
@@ -58,7 +58,7 @@ export function Logo({ width = 200, variant = "pill" }: { width?: number; varian
     <div
       style={{
         display: "inline-flex",
-        alignSelf: "flex-start",
+        alignSelf: centered ? "center" : "flex-start",
         alignItems: "center",
         padding: `${Math.round(width * 0.06)}px ${Math.round(width * 0.1)}px`,
         borderRadius: 999,

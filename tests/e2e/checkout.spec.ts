@@ -30,7 +30,7 @@ test("a returning attendee checks out with one tap on the same phone", async ({ 
   await expect(popup).toHaveCount(0);
   await expect(page).toHaveURL(/:4173\/$/);
   await expect(page.getByRole("heading", { name: /Sampai jumpa/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Buku Tamu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Selamat Datang" })).toBeVisible();
   // Registrasi has the form again, for the next session; a reload keeps it.
   await page.getByRole("link", { name: /^Registrasi/ }).click();
   await expect(page.getByLabel("Nama", { exact: true })).toBeVisible();
