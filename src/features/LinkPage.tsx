@@ -11,13 +11,13 @@ const PAGE_ICON: Record<keyof typeof LINK_PAGES, IconComponent> = { registrasi: 
 // The event link's page: logo, heading, the page buttons under it, and the WhatsApp buttons pinned to the
 // bottom of the screen, as in the client's mock-up. compact: the small phone in Tampilan's preview, where
 // nothing can be opened.
-export function LinkPageBody({ buttons, eventName, compact = false, logoSrc }: { buttons: LinkButton[]; eventName: string; compact?: boolean; logoSrc?: string }) {
+export function LinkPageBody({ buttons, eventName, compact = false, logoSrc, logoPlain }: { buttons: LinkButton[]; eventName: string; compact?: boolean; logoSrc?: string; logoPlain?: boolean }) {
   const c = useTheme();
   const pages = buttons.filter((button) => button.kind === "page");
   const chats = buttons.filter((button) => button.kind === "wa");
   return (
     <View style={{ flexGrow: 1, alignSelf: "stretch", alignItems: "center", gap: compact ? 16 : 28, pointerEvents: compact ? "none" : "auto" } as ViewStyle}>
-      <Logo width={compact ? 120 : 200} centered src={logoSrc} />
+      <Logo width={compact ? 120 : 200} centered src={logoSrc} plain={logoPlain} />
       <View style={{ gap: 4, alignItems: "center" }}>
         <T size={compact ? 24 : 34} weight="extra" color={c.onBackground} accessibilityRole="header" style={{ textAlign: "center" }}>
           Selamat Datang

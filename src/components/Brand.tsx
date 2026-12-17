@@ -49,12 +49,13 @@ export function Backdrop({ children, scrollRef }: { children: ReactNode; scrollR
 }
 
 // "pill" places the logo on a white capsule for dark grounds; "bare" is for white surfaces.
-export function Logo({ width = 200, variant = "pill", centered = false, src: override }: { width?: number; variant?: "pill" | "bare"; centered?: boolean; src?: string }) {
+export function Logo({ width = 200, variant = "pill", centered = false, src: override, plain: plainOverride }: { width?: number; variant?: "pill" | "bare"; centered?: boolean; src?: string; plain?: boolean }) {
   const { settings } = useSettings();
   // override: a logo not saved yet, for the preview in Tampilan.
   const src = override ?? brandImageUrl(settings.logo_path) ?? bundledUri(bundled.logo);
   const image = <img alt={settings.event_name} src={src} style={{ width, height: "auto", display: "block" }} />;
-  if (variant === "bare") return image;
+  // plain: no capsule, as set in Tampilan (the admin screens pass false: their background is fixed).
+  if (variant === "bare" || (plainOverride ?? settings.logo_plain)) return <div style={{ alignSelf: centered ? "center" : "flex-start" }}>{image}</div>;
   return (
     <div
       style={{

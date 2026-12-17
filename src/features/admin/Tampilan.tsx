@@ -31,6 +31,7 @@ type Draft = ThemeColors & {
   background_path: string | null;
   illustration_path: string | null;
   illustration_hidden: boolean;
+  logo_plain: boolean;
   link_buttons: LinkButton[];
 };
 const fromSettings = (settings: Settings): Draft => ({
@@ -42,6 +43,7 @@ const fromSettings = (settings: Settings): Draft => ({
   background_path: settings.background_path,
   illustration_path: settings.illustration_path ?? null,
   illustration_hidden: settings.illustration_hidden ?? false,
+  logo_plain: settings.logo_plain ?? false,
   link_buttons: parseLinkButtons(settings.link_buttons) ?? DEFAULT_LINK_BUTTONS,
 });
 const bundledLogo = require("../../../assets/brand/bawaslu-logo.png");
@@ -121,6 +123,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
         background_path: backgroundFile ? await api.uploadBrandImage("background", backgroundFile) : draft.background_path,
         illustration_path: illustrationFile ? await api.uploadBrandImage("illustration", illustrationFile) : draft.illustration_path,
         illustration_hidden: draft.illustration_hidden,
+        logo_plain: draft.logo_plain,
         link_buttons: checkLinkButtons(draft.link_buttons),
       };
       const next = await api.updateSettings(patch);
@@ -159,8 +162,9 @@ function TampilanForm({ initial }: { initial: Settings }) {
         editable={!busy}
       />
       <Divider />
-      <SectionTitle title="Gambar" description="Logo tampil di atas kapsul putih; latar diperkecil otomatis ke 1920 px." />
+      <SectionTitle title="Gambar" description="Logo tampil di atas kapsul putih (bisa dimatikan); latar diperkecil otomatis ke 1920 px." />
       <FileInput label="Logo" accept="image/png,image/jpeg,image/webp" hint="PNG transparan dianjurkan" onChange={(file) => { setSaved(false); setLogoFile(file); }} />
+      <Button small variant="secondary" label={draft.logo_plain ? "Pakai kapsul putih" : "Tanpa kapsul putih"} disabled={busy} onPress={() => update({ logo_plain: !draft.logo_plain })} />
       <FileInput label="Gambar latar" accept="image/png,image/jpeg,image/webp" hint="Foto atau key visual acara" onChange={(file) => { setSaved(false); setBackgroundFile(file); }} />
       <FileInput
         label="Ilustrasi pojok kanan atas"
@@ -214,7 +218,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
             setLogoFile(null);
             setBackgroundFile(null);
             setIllustrationFile(null);
-            update({ ...BAWASLU, logo_path: null, background_path: null, illustration_path: null, illustration_hidden: false });
+            update({ ...BAWASLU, logo_plain: false, logo_path: null, background_path: null, illustration_path: null, illustration_hidden: false });
           }}
         />
       </Row>
@@ -267,7 +271,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
             }}
           >
             {previewPage === "link" ? (
-              <LinkPageBody buttons={draft.link_buttons} eventName={draft.event_name || "Buku Tamu"} logoSrc={logoSrc} compact />
+              <LinkPageBody buttons={draft.link_buttons} eventName={draft.event_name || "Buku Tamu"} logoSrc={logoSrc} logoPlain={draft.logo_plain} compact />
             ) : (
               <Preview draft={draft} logoSrc={logoSrc} illustrationSrc={illustrationPreview} />
             )}
@@ -300,7 +304,7 @@ function Preview({ draft, logoSrc, illustrationSrc }: { draft: Draft; logoSrc: s
   return (
     <View style={{ gap: 14, alignItems: "flex-start" }}>
       <div style={{ display: "flex", alignSelf: "stretch", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div style={{ display: "inline-flex", padding: "7px 12px", borderRadius: 999, backgroundColor: "#ffffff" }}>
+        <div style={{ display: "inline-flex", padding: draft.logo_plain ? 0 : "7px 12px", borderRadius: 999, backgroundColor: draft.logo_plain ? "transparent" : "#ffffff" }}>
           <img alt="" src={logoSrc} style={{ width: 110, height: "auto", display: "block" }} />
         </div>
         <Illustration width={96} path={draft.illustration_path} hidden={draft.illustration_hidden} src={illustrationSrc} />

@@ -14,6 +14,8 @@ export type Settings = {
   // otherwise. Absent until migration 20261218000000_guestbook_illustration.sql is applied.
   illustration_path?: string | null;
   illustration_hidden?: boolean;
+  // The logo without the white capsule behind it (migration 20261220000000_guestbook_logo_plain.sql).
+  logo_plain?: boolean;
   // The buttons of the event link's page (see src/domain/linkButtons.ts); absent until migration
   // 20261219000000_guestbook_link_buttons.sql is applied, null until an admin saves them.
   link_buttons?: unknown;

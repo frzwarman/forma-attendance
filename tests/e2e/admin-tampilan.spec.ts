@@ -40,6 +40,15 @@ test("the Bawaslu preset restores the defaults and a logo upload is stored in th
   expect(state.uploads.at(-1)?.bucket).toBe("guestbook-brand");
   expect(state.settings.logo_path).toMatch(/^logo-\d+\.(png|jpg)$/);
   expect(state.settings.accent_color).toBe("#ec1c24");
+  expect(state.settings.logo_plain).toBe(false);
+
+  await page.getByRole("button", { name: "Tanpa kapsul putih" }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Tampilan disimpan.", { exact: true })).toBeVisible();
+  expect(state.settings.logo_plain).toBe(true);
+  await page.goto("/");
+  const capsule = page.getByRole("img", { name: "Buku Tamu" }).first().locator("..");
+  await expect(capsule).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
 test("the settings form is withheld when settings failed to load", async ({ page }) => {
