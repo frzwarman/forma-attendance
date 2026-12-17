@@ -24,17 +24,51 @@ export type OfficialRow = {
   return_flight_time: string;
   return_from_code: string;
   return_to_code: string;
+  departure_flights: FlightSegment[];
+return_flights: FlightSegment[];
 };
 // Uploaded flight tickets: bucket paths ("tickets/…"), empty for none. Not in the file; kept when a list is uploaded.
 export type OfficialTickets = { ticket_departure: string; ticket_return: string };
 export type OfficialEntry = OfficialRow & OfficialTickets & { id: string; position: number };
 
 export type Airport = { code: string; city: string };
-export type Flight = { code: string; airline: string; date: string; time: string; from: Airport; to: Airport };
+export type Flight = {
+  code: string;
+  airline: string;
+  date: string;
+  time: string;
+  arrivalTime: string;
+  from: Airport;
+  to: Airport;
+};
+
+export type Official = {
+  name: string;
+  stay?: Stay;
+  flight?: FlightItinerary;
+  returnFlight?: FlightItinerary;
+  tickets: {
+    departure?: string;
+    return?: string;
+  };
+};
+
+export type FlightSegment = {
+  code: string;
+  date: string;
+  from_code: string;
+  to_code: string;
+  departure_time: string;
+  arrival_time: string;
+};
+
+export type FlightItinerary = {
+  legs: FlightSegment[];
+};
+
 // A day and a time (WIB) as shown, e.g. Jumat, 14.00.
 export type When = { day: string; time: string };
 export type Stay = { hotel: string; room: string; roomType?: string; smoking: boolean; checkIn: When; checkOut: When };
-export type Official = { name: string; stay?: Stay; flight?: Flight; returnFlight?: Flight; tickets: { departure?: string; return?: string } };
 
 export const OFFICIALS_MAX = 500;
 export const OFFICIAL_TEXT_MAX = 120;
@@ -48,31 +82,88 @@ const CITIES: Record<string, string> = {
 };
 
 export function toOfficial(row: OfficialRow & Partial<OfficialTickets>): Official {
-  const airport = (code: string): Airport => ({ code, city: CITIES[code.toUpperCase()] ?? "" });
-  const flight = (code: string, date: string, time: string, from: string, to: string): Flight => ({
+  const airport = (code: string): Airport => ({
     code,
-    airline: AIRLINES[code.split(" ")[0].toUpperCase()] ?? "",
-    date,
-    time,
-    from: airport(from),
-    to: airport(to),
+    city: CITIES[code.toUpperCase()] ?? "",
   });
+
+  const makeFlight = (segment: FlightSegment): Flight => {
+    const airlineCode = segment.code.split(/[\s-]/)[0].toUpperCase();
+
+    return {
+      code: segment.code,
+      airline: AIRLINES[airlineCode] ?? "",
+      date: segment.date,
+      time: segment.departure_time,
+      arrivalTime: segment.arrival_time,
+      from: airport(segment.from_code),
+      to: airport(segment.to_code),
+    };
+  };
+
+  const legacyFlight: FlightSegment[] = row.flight_code
+    ? [{
+        code: row.flight_code,
+        date: row.flight_date,
+        from_code: row.from_code,
+        to_code: row.to_code,
+        departure_time: row.flight_time,
+        arrival_time: "",
+      }]
+    : [];
+
+  const departureLegs =
+    row.departure_flights?.length
+      ? row.departure_flights
+      : legacyFlight;
+
+  const legacyReturn: FlightSegment[] = row.return_flight_code
+    ? [{
+        code: row.return_flight_code,
+        date: row.return_flight_date,
+        from_code: row.return_from_code,
+        to_code: row.return_to_code,
+        departure_time: row.return_flight_time,
+        arrival_time: "",
+      }]
+    : [];
+
+  const returnLegs =
+    row.return_flights?.length
+      ? row.return_flights
+      : legacyReturn;
+
   return {
     name: row.name,
-    tickets: { departure: row.ticket_departure || undefined, return: row.ticket_return || undefined },
+
+    tickets: {
+      departure: row.ticket_departure || undefined,
+      return: row.ticket_return || undefined,
+    },
+
     stay: row.room
       ? {
           hotel: row.hotel,
           room: row.room,
           roomType: row.room_type || undefined,
           smoking: row.smoking,
-          checkIn: { day: row.check_in_day, time: row.check_in_time },
-          checkOut: { day: row.check_out_day, time: row.check_out_time },
+          checkIn: {
+            day: row.check_in_day,
+            time: row.check_in_time,
+          },
+          checkOut: {
+            day: row.check_out_day,
+            time: row.check_out_time,
+          },
         }
       : undefined,
-    flight: row.flight_code ? flight(row.flight_code, row.flight_date, row.flight_time, row.from_code, row.to_code) : undefined,
-    returnFlight: row.return_flight_code
-      ? flight(row.return_flight_code, row.return_flight_date, row.return_flight_time, row.return_from_code, row.return_to_code)
+
+    flight: departureLegs.length
+      ? { legs: departureLegs.map(makeFlight) }
+      : undefined,
+
+    returnFlight: returnLegs.length
+      ? { legs: returnLegs.map(makeFlight) }
       : undefined,
   };
 }
@@ -187,7 +278,8 @@ const sample = (name: string, room: string, room_type: string, smoking: boolean,
   name, hotel: "Hotel Santika", room, room_type, smoking, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
   check_out_time: "12.00", flight_code, flight_date: "Jumat, 18 Des 2026", flight_time, from_code: "CGK", to_code: "KNO",
   return_flight_code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), return_flight_date: "Senin, 21 Des 2026", return_flight_time: "15.30",
-  return_from_code: "KNO", return_to_code: "CGK",
+  return_from_code: "KNO", return_to_code: "CGK", departure_flights: [{ code: flight_code, date: "2026-12-18", from_code: "CGK", to_code: "KNO", departure_time: flight_time, arrival_time: "16.00" }],
+  return_flights: [{ code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), date: "2026-12-21", from_code: "KNO", to_code: "CGK", departure_time: "15.30", arrival_time: "17.00" }],
 });
 export const SAMPLE_ROWS: OfficialRow[] = [
   sample("Dr. La Bayoni", "502", "Suite Room", true, "GA 180", "07.00"),

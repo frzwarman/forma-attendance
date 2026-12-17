@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { BedDouble, Cigarette, CigaretteOff, Download, Plane, PlaneTakeoff, Ticket } from "../components/icons";
 import { Badge, Button, Card, Row, T } from "../components/ui";
-import type { Airport, Flight, Official } from "../domain/officials";
+import type { Airport, Flight, FlightItinerary, Official } from "../domain/officials";
 import { eventObjectUrl } from "../services/eventInfo";
 import { useOfficialStays } from "../services/officials";
 import { useTheme } from "../theme";
@@ -26,6 +26,225 @@ export function OfficialStay({ names }: { names: string[] }) {
   );
 }
 
+function parseFlightSegments(raw: string) {
+  const lines = raw
+    .split(/\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  const flights = lines.flatMap(line => {
+    const regex =
+      /(\d{2}[A-Z]{3}\d{2})\s+([A-Z]{2}-?\d+)\s+([A-Z]{3})-([A-Z]{3})\s+(\d{2}:\d{2})-(\d{2}:\d{2})/g;
+
+    return [...line.matchAll(regex)].map(match => ({
+      date: match[1],
+      code: match[2],
+      from: match[3],
+      to: match[4],
+      departureTime: match[5],
+      arrivalTime: match[6],
+    }));
+  });
+
+  return flights;
+}
+
+function getFlightLegs(
+  flight?: Flight | FlightItinerary | null
+): Flight[] {
+  if (!flight) return [];
+
+  // New itinerary format
+  if ("legs" in flight) {
+    return Array.isArray(flight.legs)
+      ? flight.legs
+      : [];
+  }
+
+  // Existing single-flight format
+  return [flight];
+}
+
+function FlightItineraryView({
+  itinerary,
+  passenger,
+  title,
+}: {
+  itinerary?: Flight | FlightItinerary | null;
+  passenger: string;
+  title?: string;
+}) {
+  const c = useTheme();
+  const legs = getFlightLegs(itinerary);
+
+  if (!legs.length) return null;
+
+  // Keep the rest of your existing component here.
+
+  const first = legs[0];
+  const last = legs[legs.length - 1];
+
+  function transitDuration(previous: Flight, next: Flight) {
+    const [ah, am] = previous.arrivalTime.split(":").map(Number);
+    const [dh, dm] = next.time.split(":").map(Number);
+
+    const arrival = ah * 60 + am;
+    let departure = dh * 60 + dm;
+
+    if (departure < arrival) departure += 1440;
+
+    const diff = departure - arrival;
+
+    return `${Math.floor(diff / 60)} jam ${diff % 60} menit`;
+  }
+
+  return (
+    <Card elevated style={{ padding: 0, overflow: "hidden" }}>
+      {/* Overall journey */}
+      <View style={{
+        backgroundColor: c.background,
+        padding: 20,
+        gap: 8,
+      }}>
+        <T size={16} weight="bold" color={c.onBackground}>
+          {title || "Perjalanan keberangkatan"}
+        </T>
+
+        <T size={12} color={c.onBackground}>
+          {first.airline} · {legs.length} penerbangan
+        </T>
+
+        <Row style={{ alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ flex: 1 }}>
+            <T size={32} weight="extra" color={c.onBackground}>
+              {first.from.code}
+            </T>
+            <T size={13} color={c.onBackground}>
+              {first.from.city}
+            </T>
+            <T size={17} weight="bold" color={c.onBackground}>
+              {first.time}
+            </T>
+          </View>
+
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <Plane size={24} color={c.accent} />
+            <T size={11} color={c.onBackground}>
+              {legs.length} segmen
+            </T>
+          </View>
+
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <T size={32} weight="extra" color={c.onBackground}>
+              {last.to.code}
+            </T>
+            <T size={13} color={c.onBackground}>
+              {last.to.city}
+            </T>
+            <T size={17} weight="bold" color={c.onBackground}>
+              {last.arrivalTime}
+            </T>
+          </View>
+        </Row>
+      </View>
+
+      <View style={{ padding: 18, gap: 16 }}>
+        {legs.map((leg, index) => (
+          <View key={`${leg.code}-${index}`} style={{ gap: 10 }}>
+            {/* Flight number */}
+            <Row style={{
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}>
+              <T weight="bold" size={15}>
+                Penerbangan {index + 1}
+              </T>
+              <Badge label={leg.code} />
+            </Row>
+
+            {/* Individual flight route */}
+            <Row style={{
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}>
+              <View style={{ flex: 1 }}>
+                <T size={25} weight="extra">{leg.from.code}</T>
+                <T size={12} color={c.muted}>{leg.from.city}</T>
+                <T size={17} weight="bold">{leg.time}</T>
+              </View>
+
+              <Plane size={20} color={c.accent} />
+
+              <View style={{ flex: 1, alignItems: "flex-end" }}>
+                <T size={25} weight="extra">{leg.to.code}</T>
+                <T size={12} color={c.muted}>{leg.to.city}</T>
+                <T size={17} weight="bold">{leg.arrivalTime}</T>
+              </View>
+            </Row>
+
+            <Row style={{
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+            }}>
+              <T size={12} color={c.muted}>Tanggal: {leg.date}</T>
+              <T size={12} color={c.muted}>
+                {leg.airline}
+              </T>
+            </Row>
+
+            {/* Transit information */}
+            {index < legs.length - 1 && (
+              <View style={{
+                backgroundColor: c.inputSurface,
+                borderWidth: 1,
+                borderColor: c.border,
+                borderRadius: 12,
+                padding: 14,
+                gap: 6,
+              }}>
+                <Row style={{ alignItems: "center", gap: 8 }}>
+                  <PlaneTakeoff size={18} color={c.accent} />
+                  <T weight="bold">
+                    Transit di {leg.to.city} ({leg.to.code})
+                  </T>
+                </Row>
+
+                <T size={20} weight="extra" color={c.accent}>
+                  {transitDuration(leg, legs[index + 1])}
+                </T>
+
+                <T size={12} color={c.muted}>
+                  Tiba {leg.arrivalTime} · Lanjut{" "}
+                  {legs[index + 1].code} pukul{" "}
+                  {legs[index + 1].time}
+                </T>
+              </View>
+            )}
+
+            {index < legs.length - 1 && (
+              <View style={{
+                borderBottomWidth: 1,
+                borderColor: c.border,
+                marginTop: 4,
+              }} />
+            )}
+          </View>
+        ))}
+
+        <View style={{
+          borderTopWidth: 1,
+          borderStyle: "dashed",
+          borderColor: c.border,
+          paddingTop: 14,
+        }}>
+          <Label>Penumpang</Label>
+          <T size={18} weight="bold">{passenger}</T>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
 // The flight: the boarding pass, and, once an admin uploaded tickets, a second tab Tiket to download them
 // (departure and arrival). With only one of the two there is no tab to choose.
 function FlightSection({ official }: { official: Official }) {
@@ -37,15 +256,39 @@ function FlightSection({ official }: { official: Official }) {
   ].flatMap((t) => (t.path ? [{ label: t.label, path: t.path }] : []));
   const { flight, returnFlight } = official;
   // The departure and, once there is one, the return flight: two cards to swipe between.
-  const pass = returnFlight ? (
+  const pass =
+  returnFlight ? (
     <Carousel
       cards={[
-        ...(flight ? [{ label: "Keberangkatan", node: <BoardingPass flight={flight} passenger={official.name} title="Keberangkatan" /> }] : []),
-        { label: "Kepulangan", node: <BoardingPass flight={returnFlight} passenger={official.name} title="Kepulangan" /> },
+        ...(flight
+          ? [{
+              label: "Keberangkatan",
+              node: (
+                <FlightItineraryView
+                  itinerary={flight}
+                  passenger={official.name}
+                  title="Keberangkatan"
+                />
+              ),
+            }]
+          : []),
+        {
+          label: "Kepulangan",
+          node: (
+            <FlightItineraryView
+              itinerary={returnFlight}
+              passenger={official.name}
+              title="Kepulangan"
+            />
+          ),
+        },
       ]}
     />
   ) : flight ? (
-    <BoardingPass flight={flight} passenger={official.name} />
+    <FlightItineraryView
+      itinerary={flight}
+      passenger={official.name}
+    />
   ) : null;
   if (!tickets.length) return pass;
   const list = <TicketList tickets={tickets} name={official.name} />;
