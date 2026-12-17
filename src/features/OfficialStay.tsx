@@ -13,11 +13,7 @@ import { downloadRoomPng } from "./roomPng";
 export function OfficialStay({ phones }: { phones: string[] }) {
   const uniquePhones = [...new Set(phones.filter(Boolean))];
 
-  console.log("OfficialStay phones:", uniquePhones);
-
   const officials = useOfficialStays(uniquePhones).data ?? [];
-
-  console.log("OfficialStay officials:", officials);
 
   if (!officials.length) return null;
 
