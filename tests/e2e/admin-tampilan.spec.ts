@@ -49,6 +49,8 @@ test("the Bawaslu preset restores the defaults and a logo upload is stored in th
   await page.goto("/");
   const capsule = page.getByRole("img", { name: "Buku Tamu" }).first().locator("..");
   await expect(capsule).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.goto("/admin");
+  await expect(page.getByRole("img", { name: "Buku Tamu" }).first().locator("..")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
 test("the settings form is withheld when settings failed to load", async ({ page }) => {
