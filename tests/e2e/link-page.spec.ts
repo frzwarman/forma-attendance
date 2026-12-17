@@ -28,7 +28,7 @@ test("an admin sets the link page's buttons, WhatsApp numbers included, and the 
   await expect(page.getByRole("alert")).toContainText("Tombol 3 (Informasi Tiket): nomor WhatsApp");
   expect(state.settings.link_buttons).toBeUndefined();
 
-  await third.getByLabel("Nomor WhatsApp").fill("0822-8382-8635");
+  await third.getByLabel("Nomor WhatsApp").fill("0812-5550-0123");
   await third.getByLabel("Pesan awal (opsional)").fill("Halo, soal tiket");
   await buttons.getByRole("button", { name: "Tambah tombol" }).click();
   const fourth = buttons.getByRole("group", { name: "Tombol 4" });
@@ -42,13 +42,13 @@ test("an admin sets the link page's buttons, WhatsApp numbers included, and the 
     { kind: "page", label: "Registrasi", page: "registrasi" },
     { kind: "wa", label: "Informasi Hotel", phone: "+62 811 111 2222", message: "" },
     { kind: "page", label: "E-Vote", page: "informasi" },
-    { kind: "wa", label: "Informasi Tiket", phone: "0822-8382-8635", message: "Halo, soal tiket" },
+    { kind: "wa", label: "Informasi Tiket", phone: "0812-5550-0123", message: "Halo, soal tiket" },
   ]);
 
   await page.goto("/");
   const links = page.getByRole("link");
   await expect(links.filter({ hasText: "Informasi Hotel" })).toHaveAttribute("href", "https://wa.me/628111112222");
-  await expect(links.filter({ hasText: "Informasi Tiket" })).toHaveAttribute("href", "https://wa.me/6282283828635?text=Halo%2C%20soal%20tiket");
+  await expect(links.filter({ hasText: "Informasi Tiket" })).toHaveAttribute("href", "https://wa.me/6281255500123?text=Halo%2C%20soal%20tiket");
   await expect(page.getByRole("link", { name: /^E-Vote/ })).toHaveAttribute("href", "/informasi");
   await page.getByRole("link", { name: /^E-Vote/ }).click();
   await expect(page.getByRole("heading", { name: "Rundown acara" })).toBeVisible();

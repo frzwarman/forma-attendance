@@ -17,6 +17,7 @@ import {
   type LinkPage,
 } from "../../domain/linkButtons";
 import { BAWASLU, isHexColor, type ThemeColors } from "../../domain/theme";
+import { LinkPageBody } from "../../features/LinkPage";
 import { useAdminApi } from "../../services/adminContext";
 import { brandImageUrl, settingsColors, useSettings } from "../../services/settings";
 import { FONT_STACK, ThemeProvider, useTheme } from "../../theme";
@@ -84,6 +85,8 @@ function TampilanForm({ initial }: { initial: Settings }) {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [backgroundFile, setBackgroundFile] = useState<File | null>(null);
   const [illustrationFile, setIllustrationFile] = useState<File | null>(null);
+  // Which page the phone preview shows: the event link's page, or the registration form.
+  const [previewPage, setPreviewPage] = useState<"link" | "form">("link");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -231,8 +234,12 @@ function TampilanForm({ initial }: { initial: Settings }) {
   const preview = (
     <View style={{ flex: wide ? 0.85 : undefined, gap: 12, alignItems: wide ? "center" : "flex-start" }}>
       <T size={13} weight="semibold" color={c.muted}>
-        Pratinjau halaman check-in
+        Pratinjau {previewPage === "link" ? "halaman tautan" : "halaman check-in"}
       </T>
+      <Row style={{ gap: 6 }} role="group" aria-label="Halaman pratinjau">
+        <Button small variant={previewPage === "link" ? "primary" : "secondary"} label="Halaman tautan" onPress={() => setPreviewPage("link")} />
+        <Button small variant={previewPage === "form" ? "primary" : "secondary"} label="Halaman check-in" onPress={() => setPreviewPage("form")} />
+      </Row>
       <ThemeProvider colors={colors}>
         <div
           style={{
@@ -255,9 +262,15 @@ function TampilanForm({ initial }: { initial: Settings }) {
               backgroundPosition: "left top",
               padding: "28px 18px",
               fontFamily: FONT_STACK,
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            <Preview draft={draft} logoSrc={logoSrc} illustrationSrc={illustrationPreview} />
+            {previewPage === "link" ? (
+              <LinkPageBody buttons={draft.link_buttons} eventName={draft.event_name || "Buku Tamu"} compact />
+            ) : (
+              <Preview draft={draft} logoSrc={logoSrc} illustrationSrc={illustrationPreview} />
+            )}
           </div>
         </div>
       </ThemeProvider>
@@ -343,7 +356,7 @@ function LinkButtonsEditor({ buttons, disabled, onChange }: { buttons: LinkButto
             </Row>
             {button.kind === "wa" && (
               <>
-                <Field label="Nomor WhatsApp" value={button.phone} onChangeText={(phone) => set(i, { ...button, phone })} keyboardType="phone-pad" placeholder="0822-8382-8635" editable={!disabled} />
+                <Field label="Nomor WhatsApp" value={button.phone} onChangeText={(phone) => set(i, { ...button, phone })} keyboardType="phone-pad" placeholder="0812-3456-7890" editable={!disabled} />
                 <Field label="Pesan awal (opsional)" value={button.message} maxLength={LINK_MESSAGE_MAX} onChangeText={(message) => set(i, { ...button, message })} placeholder="Halo, saya ingin bertanya tentang tiket." editable={!disabled} />
               </>
             )}

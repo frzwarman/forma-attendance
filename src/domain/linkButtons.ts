@@ -32,7 +32,7 @@ export function parseLinkButtons(raw: unknown): LinkButton[] | null {
   });
 }
 
-// WhatsApp's address of a number typed any usual way: 0822-8382-8635, +62 822 8382 8635 and 62822… all give 628228382… .
+// WhatsApp's address of a number typed any usual way: 0812-5550-0123, +62 822 8382 8635 and 62812… all give 628125550… .
 export function waNumber(value: string): string {
   const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
