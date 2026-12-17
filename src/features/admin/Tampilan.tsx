@@ -267,7 +267,7 @@ function TampilanForm({ initial }: { initial: Settings }) {
             }}
           >
             {previewPage === "link" ? (
-              <LinkPageBody buttons={draft.link_buttons} eventName={draft.event_name || "Buku Tamu"} compact />
+              <LinkPageBody buttons={draft.link_buttons} eventName={draft.event_name || "Buku Tamu"} logoSrc={logoSrc} compact />
             ) : (
               <Preview draft={draft} logoSrc={logoSrc} illustrationSrc={illustrationPreview} />
             )}

@@ -33,6 +33,8 @@ test("the Bawaslu preset restores the defaults and a logo upload is stored in th
   await page.getByRole("button", { name: "Gunakan preset Bawaslu", exact: true }).click();
   await expect(page.getByLabel("Warna aksen", { exact: true })).toHaveValue("#ec1c24");
   await page.getByLabel("Logo", { exact: true }).setInputFiles(fixture);
+  // The link page's preview (the first one) shows the chosen logo before it is saved.
+  await expect(page.locator("img[src^='blob:']")).toHaveCount(1);
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(page.getByText("Tampilan disimpan.", { exact: true })).toBeVisible();
   expect(state.uploads.at(-1)?.bucket).toBe("guestbook-brand");
