@@ -115,6 +115,7 @@ export function wheelEntry(overrides: Partial<WheelEntry> = {}): WheelEntry {
 }
 export function officialEntry(overrides: Partial<OfficialRow & OfficialTickets> & { name: string; key?: string }): StubState["officials"][number] {
   return {
+    phone: "", departure_flights: [], return_flights: [],
     hotel: "Hotel Santika", room: "105", room_type: "", smoking: true, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
     check_out_time: "12.00", flight_code: "", flight_date: "", flight_time: "", from_code: "", to_code: "", ticket_departure: "", ticket_return: "",
     return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "",
@@ -508,8 +509,8 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
     return json(route, state.officials.length);
   });
   await page.route("**/rest/v1/rpc/guestbook_official_stays", (route, request) => {
-    const keys = parseBody(request).p_keys as string[];
-    return json(route, state.officials.filter((o) => keys.includes(o.key)).map(({ id: _id, position: _position, key: _key, ...rest }) => rest));
+    const key = phoneKey(String(parseBody(request).p_phone ?? ""));
+    return json(route, key.length < 8 ? [] : state.officials.filter((o) => o.phone && phoneKey(o.phone) === key).map(({ id: _id, position: _position, key: _key, phone: _phone, ...rest }) => rest));
   });
   await page.route("**/rest/v1/rpc/guestbook_wheel_import", (route, request) => {
     if (seed.legacyWheel) return noFunction(route, "guestbook_wheel_import");

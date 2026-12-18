@@ -44,8 +44,9 @@ export default function Registrasi() {
   // for that number brings no check-out code, so nothing is kept on the phone, yet it is a check-in.
   const [checkedInAt, setCheckedInAt] = useState<string>();
   // Its name too, for the officials' room and flight cards, as typed (any capitals).
-const [checkedInName, setCheckedInName] = useState<string>();
-const [checkedInPhone, setCheckedInPhone] = useState<string>();  const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
+  const [checkedInName, setCheckedInName] = useState<string>();
+  const [checkedInPhone, setCheckedInPhone] = useState<string>();
+  const here = live.length > 0 || (!!checkedInAt && inSession(checkedInAt, session.data));
   const mode = view === "checkedIn" && (!sessionKnown || here) ? "checkedIn" : "form";
   // Moved on to the form while scrolled down the event information: start it at the top.
   useEffect(() => {

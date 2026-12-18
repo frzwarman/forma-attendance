@@ -54,7 +54,8 @@ export function CheckOut({
     try {
       const result = await checkOut(entry.token);
       forgetCheckIn(entry.token);
-      onCheckedOut({ name: result.name, at: result.checked_out_at, already: result.status === "already" });
+      // The name on this phone's check-in: the stored row keeps the first name typed for a phone, which a repeat check-in under another name would show here.
+      onCheckedOut({ name: entry.name, at: result.checked_out_at, already: result.status === "already" });
       const rest = pending.filter((item) => item.token !== entry.token);
       if (!rest.length) return onEmpty();
       setPending(rest);

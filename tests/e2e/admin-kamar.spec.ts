@@ -29,7 +29,7 @@ test("an admin uploads an Excel list, changes a room, adds and removes a name; a
   expect(state.officials.map((o) => [o.name, o.key, o.room])).toContainEqual(["Dr. La Bayoni", "la bayoni", "502"]);
 
   await page.getByRole("button", { name: "Ubah Ipung" }).click();
-  await page.getByLabel("Kamar", { exact: true }).fill("901");
+  await page.getByLabel("Nomor kamar", { exact: true }).fill("901");
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(rows.filter({ hasText: "Ipung" })).toContainText("901");
   expect(state.officials.find((o) => o.name === "Ipung")?.room).toBe("901");
@@ -38,7 +38,7 @@ test("an admin uploads an Excel list, changes a room, adds and removes a name; a
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Nama wajib diisi." })).toBeVisible();
   await page.getByLabel("Nama", { exact: true }).fill("Sahril");
-  await page.getByLabel("Kamar", { exact: true }).fill("105");
+  await page.getByLabel("Nomor kamar", { exact: true }).fill("105");
   await page.getByRole("button", { name: "Simpan" }).click();
   await expect(rows).toHaveCount(5);
   expect(state.officials.at(-1)).toMatchObject({ name: "Sahril", key: "sahril", room: "105", position: expect.any(Number) });
@@ -56,16 +56,17 @@ test("an admin uploads an Excel list, changes a room, adds and removes a name; a
 test("an official who checks in sees the room and flight cards however the name is typed, and can save the room as a PNG", async ({ page }) => {
   await installSupabaseStub(page, {
     officials: [
-      officialEntry({ name: "Dr. La Bayoni", key: "la bayoni", room: "502", room_type: "Suite Room", flight_code: "GA 180", flight_date: "Jumat, 18 Des 2026", flight_time: "07.00", from_code: "CGK", to_code: "KNO" }),
+      officialEntry({ name: "Dr. La Bayoni", key: "la bayoni", phone: "0812 1111 2222", room: "502", room_type: "Suite Room", flight_code: "GA 180", flight_date: "Jumat, 18 Des 2026", flight_time: "07.00", from_code: "CGK", to_code: "KNO" }),
     ],
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/registrasi");
-  await fillForm(page, { name: "LA  BAYONI" });
+  // Matched on the phone number, however it is typed, not on the name.
+  await fillForm(page, { name: "LA  BAYONI", phone: "+62 812-1111-2222" });
   await page.getByRole("button", { name: "Kirim", exact: true }).click();
   await page.getByRole("dialog", { name: "Check-in berhasil" }).getByRole("button", { name: /Tutup|Lanjut|Selesai/ }).first().click();
   await expect(page.getByRole("heading", { name: "Kamar 502" })).toBeVisible();
-  await expect(page.getByLabel(/Penerbangan GA 180 Jakarta ke Medan/)).toBeVisible();
+  await expect(page.getByLabel(/Penerbangan keberangkatan GA 180 Jakarta ke Medan/)).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Simpan kamar sebagai PNG" }).click();
   expect((await download).suggestedFilename()).toBe("kamar-502-dr-la-bayoni.png");

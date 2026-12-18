@@ -25,8 +25,9 @@ export type OfficialRow = {
   return_flight_time: string;
   return_from_code: string;
   return_to_code: string;
+  // Trips with connections, set in the edit popup; the file's single flight columns cover the rest.
   departure_flights: FlightSegment[];
-return_flights: FlightSegment[];
+  return_flights: FlightSegment[];
 };
 // Uploaded flight tickets: bucket paths ("tickets/…"), empty for none. Not in the file; kept when a list is uploaded.
 export type OfficialTickets = { ticket_departure: string; ticket_return: string };
@@ -63,8 +64,9 @@ export type FlightSegment = {
   arrival_time: string;
 };
 
+// One trip as the phone shows it: its legs in order (a connection has more than one).
 export type FlightItinerary = {
-  legs: FlightSegment[];
+  legs: Flight[];
 };
 
 // A day and a time (WIB) as shown, e.g. Jumat, 14.00.
@@ -292,8 +294,8 @@ const sample = (name: string, phone: string, room: string, room_type: string, sm
   hotel: "Hotel Santika", room, room_type, smoking, check_in_day: "Jumat", check_in_time: "14.00", check_out_day: "Senin",
   check_out_time: "12.00", flight_code, flight_date: "Jumat, 18 Des 2026", flight_time, from_code: "CGK", to_code: "KNO",
   return_flight_code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), return_flight_date: "Senin, 21 Des 2026", return_flight_time: "15.30",
-  return_from_code: "KNO", return_to_code: "CGK", departure_flights: [{ code: flight_code, date: "2026-12-18", from_code: "CGK", to_code: "KNO", departure_time: flight_time, arrival_time: "16.00" }],
-  return_flights: [{ code: flight_code.replace(/\d+$/, (n) => String(Number(n) + 1)), date: "2026-12-21", from_code: "KNO", to_code: "CGK", departure_time: "15.30", arrival_time: "17.00" }],
+  return_from_code: "KNO", return_to_code: "CGK", departure_flights: [],
+  return_flights: [],
 });
 export const SAMPLE_ROWS: OfficialRow[] = [
   sample("Dr. La Bayoni", "081234567890", "502", "Suite Room", true, "GA 180", "07.00"),

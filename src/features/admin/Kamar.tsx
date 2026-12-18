@@ -453,7 +453,7 @@ function FlightSegments({
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View role="group" aria-label={title} style={{ gap: 14 }}>
       <View style={{ gap: 3 }}>
         <T size={16} weight="bold">
           {title}

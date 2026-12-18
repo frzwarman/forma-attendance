@@ -12,10 +12,13 @@ test("an admin attaches flight tickets to a name, and they stay when a new list 
   await signInAsAdmin(page);
   await page.getByRole("link", { name: "Kamar & Penerbangan" }).click();
   await page.getByRole("button", { name: "Ubah Ipung" }).click();
-  const back = page.getByRole("group", { name: "Kepulangan" });
-  await back.getByLabel("Penerbangan", { exact: true }).fill("GA 181");
-  await back.getByLabel("Dari", { exact: true }).fill("DPS");
-  await back.getByLabel("Ke", { exact: true }).fill("CGK");
+  const back = page.getByRole("group", { name: "Penerbangan kepulangan" });
+  await back.getByRole("button", { name: "Tambah penerbangan" }).click();
+  await back.getByLabel("Nomor penerbangan").fill("GA 181");
+  await back.getByLabel("Dari (kode bandara)").fill("DPS");
+  await back.getByLabel("Ke (kode bandara)").fill("CGK");
+  await back.getByLabel("Jam keberangkatan").fill("15.30");
+  await back.getByLabel("Jam kedatangan").fill("17.00");
   await page.getByLabel("Unggah tiket keberangkatan").setInputFiles(pdf("berangkat.pdf"));
   await expect(page.getByRole("link", { name: "Lihat tiket keberangkatan" })).toBeVisible();
   await page.getByLabel("Unggah tiket kepulangan").setInputFiles(pdf("datang.pdf"));
@@ -24,7 +27,7 @@ test("an admin attaches flight tickets to a name, and they stay when a new list 
   const row = page.getByTestId("official-row").filter({ hasText: "Ipung" });
   await expect(row).toContainText("Tiket berangkat");
   await expect(row).toContainText("Tiket pulang");
-  await expect(row).toContainText("Pulang GA 181 · DPS→CGK");
+  await expect(row).toContainText("1 penerbangan pulang");
   const saved = state.officials[0];
   expect(saved.ticket_departure).toMatch(/^tickets\/[0-9a-f-]+\.pdf$/);
   expect(state.uploads.map((u) => u.path)).toEqual([saved.ticket_departure, saved.ticket_return]);
@@ -49,7 +52,7 @@ test("an official downloads the tickets from the Tiket tab next to the flight", 
   await installSupabaseStub(page, {
     officials: [
       officialEntry({
-        name: "Ipung", key: "ipung", flight_code: "GA 180", flight_date: "Jumat, 18 Des 2026", flight_time: "07.00", from_code: "CGK", to_code: "DPS",
+        name: "Ipung", key: "ipung", phone: "0812 1111 2222", flight_code: "GA 180", flight_date: "Jumat, 18 Des 2026", flight_time: "07.00", from_code: "CGK", to_code: "DPS",
         return_flight_code: "GA 181", return_flight_date: "Senin, 21 Des 2026", return_flight_time: "15.30", return_from_code: "DPS", return_to_code: "CGK",
         ticket_departure: "tickets/aaa.pdf", ticket_return: "tickets/bbb.pdf",
       }),
@@ -58,7 +61,7 @@ test("an official downloads the tickets from the Tiket tab next to the flight", 
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/registrasi");
-  await fillForm(page, { name: "ipung" });
+  await fillForm(page, { name: "someone else", phone: "+62 812-1111-2222" });
   await page.getByRole("button", { name: "Kirim", exact: true }).click();
   await page.getByRole("dialog", { name: "Check-in berhasil" }).getByRole("button", { name: /Tutup|Lanjut|Selesai/ }).first().click();
   await expect(page.getByLabel(/Penerbangan keberangkatan GA 180/)).toBeVisible();
@@ -80,7 +83,7 @@ test("an official downloads the tickets from the Tiket tab next to the flight", 
 });
 
 test("an official with tickets but no flight sees just the tickets, no tabs", async ({ page }) => {
-  await installSupabaseStub(page, { officials: [officialEntry({ name: "Sahril", key: "sahril", ticket_return: "tickets/ccc.pdf" })] });
+  await installSupabaseStub(page, { officials: [officialEntry({ name: "Sahril", key: "sahril", phone: "0812 1111 2222", ticket_return: "tickets/ccc.pdf" })] });
   await page.goto("/registrasi");
   await fillForm(page, { name: "Sahril" });
   await page.getByRole("button", { name: "Kirim", exact: true }).click();

@@ -97,12 +97,18 @@ function FlightItineraryView({
     if (departure < arrival) departure += 1440;
 
     const diff = departure - arrival;
+    // A leg without its times (the file's single flight has no arrival time): no transit length to show.
+    if (Number.isNaN(diff)) return "";
 
     return `${Math.floor(diff / 60)} jam ${diff % 60} menit`;
   }
 
   return (
-    <Card elevated style={{ padding: 0, overflow: "hidden" }}>
+    <Card
+      elevated
+      style={{ padding: 0, overflow: "hidden" }}
+      aria-label={`Penerbangan ${(title || "keberangkatan").toLowerCase()} ${first.code} ${first.from.city} ke ${last.to.city}, ${first.date} pukul ${first.time}`}
+    >
       {/* Overall journey */}
       <View style={{
         backgroundColor: c.background,

@@ -17,9 +17,9 @@ it("reads the file: columns by header in any order, times as 14.00, Merokok as a
   ];
   const [ipung, sahril] = parseOfficialsFile(rows);
   assert.deepEqual(ipung, {
-    name: "Ipung", hotel: "", room: "105", room_type: "", smoking: true, check_in_day: "", check_in_time: "14.00", check_out_day: "",
+    name: "Ipung", phone: "", hotel: "", room: "105", room_type: "", smoking: true, check_in_day: "", check_in_time: "14.00", check_out_day: "",
     check_out_time: "", flight_code: "GA 186", flight_date: "", flight_time: "08.10", from_code: "CGK", to_code: "KNO",
-    return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "",
+    return_flight_code: "", return_flight_date: "", return_flight_time: "", return_from_code: "", return_to_code: "", departure_flights: [], return_flights: [],
   });
   assert.equal(sahril.smoking, false);
   assert.equal(sahril.room, "");
@@ -41,13 +41,13 @@ it("builds the cards' data: room only, flight only, airline and city from the co
   const official = toOfficial(labayoni);
   assert.equal(official.stay?.roomType, "Suite Room");
   assert.deepEqual(official.stay?.checkOut, { day: "Senin", time: "12.00" });
-  assert.deepEqual(official.flight?.to, { code: "KNO", city: "Medan" });
-  assert.equal(official.flight?.airline, "Garuda Indonesia");
+  assert.deepEqual(official.flight?.legs[0].to, { code: "KNO", city: "Medan" });
+  assert.equal(official.flight?.legs[0].airline, "Garuda Indonesia");
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).stay, undefined);
   assert.equal(toOfficial({ ...labayoni, room: "", flight_code: "" }).flight, undefined);
   assert.equal(toOfficial({ ...labayoni, room_type: "" }).stay?.roomType, undefined);
   assert.deepEqual(official.tickets, { departure: undefined, return: undefined });
-  assert.deepEqual([official.returnFlight?.code, official.returnFlight?.from.city, official.returnFlight?.to.city], ["GA 181", "Medan", "Jakarta"]);
+  assert.deepEqual([official.returnFlight?.legs[0].code, official.returnFlight?.legs[0].from.city, official.returnFlight?.legs[0].to.city], ["GA 181", "Medan", "Jakarta"]);
   assert.equal(toOfficial({ ...labayoni, return_flight_code: "" }).returnFlight, undefined);
   assert.deepEqual(toOfficial({ ...labayoni, ticket_return: "tickets/a.pdf" }).tickets, { departure: undefined, return: "tickets/a.pdf" });
 });

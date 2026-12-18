@@ -27,7 +27,7 @@ export function CheckoutReminder({ entries, onDone }: { entries: StoredCheckIn[]
       for (const entry of entries) {
         const result = await checkOut(entry.token);
         forgetCheckIn(entry.token);
-        done.push({ name: result.name, at: result.checked_out_at, already: result.status === "already" });
+        done.push({ name: entry.name, at: result.checked_out_at, already: result.status === "already" });
       }
       onDone({ name: done.map((d) => d.name).join(" & "), at: done[0].at, already: done.every((d) => d.already) });
     } catch (cause) {
