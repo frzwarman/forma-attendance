@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, TextInput } from "react-native";
 import * as XLSX from "xlsx";
 import { BedDouble, Download, Pencil, Plane, Plus, Ticket, Trash, Upload } from "../../components/icons";
 import { Modal } from "../../components/Modal";
@@ -71,6 +71,34 @@ export function Kamar() {
   const [removing, setRemoving] = useState<OfficialEntry>();
   const [deleting, setDeleting] = useState(false);
   const refresh = () => client.invalidateQueries({ queryKey: ["officials"] });
+  const [search, setSearch] = useState("");
+
+  const filteredEntries = entries.filter((entry) => {
+  const query = search.trim().toLowerCase();
+
+  if (!query) return true;
+
+  const normalizedQuery = query.replace(/\D/g, "");
+
+  const nameMatch = (entry.name ?? "")
+    .toLowerCase()
+    .includes(query);
+
+  const phoneMatch = normalizedQuery.length > 0 &&
+    (entry.phone ?? "")
+      .replace(/\D/g, "")
+      .includes(normalizedQuery);
+
+  const hotelMatch = (entry.hotel ?? "")
+    .toLowerCase()
+    .includes(query);
+
+  const roomMatch = (entry.room ?? "")
+    .toLowerCase()
+    .includes(query);
+
+  return nameMatch || phoneMatch || hotelMatch || roomMatch;
+});
 
   async function read(file: File | null) {
     if (!file) return;
@@ -187,120 +215,147 @@ export function Kamar() {
         )}
       </Card>
       <Card style={{ gap: 12 }}>
-        <T size={17} weight="bold" accessibilityRole="header">
-          Daftar ({count(entries.length)})
-        </T>
-        {!!error && (
-          <T accessibilityRole="alert" color={c.danger}>
-            {error}
-          </T>
-        )}
-        {list.isError && !list.data ? (
-          <T accessibilityRole="alert" color={c.danger}>
-            {(list.error as Error).message}
-          </T>
-        ) : !list.data ? (
-          <T color={c.muted}>Memuat daftar…</T>
-        ) : entries.length === 0 ? (
-          <T color={c.muted}>Belum ada daftar. Unggah file di atas atau tambah satu nama.</T>
-        ) : (
-          // The list can be long: it scrolls on its own, the page stays put.
-          <div style={{ maxHeight: 560, overflowY: "auto" }}>
-            {entries.map((entry) => (
-  <Row
-    key={entry.id}
-    testID="official-row"
-    style={{
-      justifyContent: "space-between",
-      flexWrap: "wrap",
-      gap: 10,
-      borderTopWidth: 1,
-      borderColor: c.border,
-      paddingVertical: 12,
-    }}
-  >
-    <View style={{ flex: 1, minWidth: 220, gap: 6 }}>
-      <T weight="bold">{entry.name}</T>
+  <T size={17} weight="bold" accessibilityRole="header">
+    Daftar ({count(entries.length)})
+  </T>
 
-      <Row style={{ gap: 6, flexWrap: "wrap" }}>
-        {entry.room ? (
-          <Badge
-            icon={BedDouble}
-            label={`${entry.hotel ? `${entry.hotel} · ` : ""}${entry.room}`}
-            tone="gold"
-          />
-        ) : (
-          <Badge label="Tanpa kamar" />
-        )}
+  {!!error && (
+    <T accessibilityRole="alert" color={c.danger}>
+      {error}
+    </T>
+  )}
 
-        {entry.departure_flights?.length ? (
-          <Badge
-            icon={Plane}
-            label={`${entry.departure_flights.length} penerbangan berangkat`}
-          />
-        ) : entry.flight_code ? (
-          <Badge
-            icon={Plane}
-            label={`${entry.flight_code} · ${entry.from_code}→${entry.to_code}`}
-          />
-        ) : (
-          <Badge label="Tanpa penerbangan" />
-        )}
+  {list.isError && !list.data ? (
+    <T accessibilityRole="alert" color={c.danger}>
+      {(list.error as Error).message}
+    </T>
+  ) : !list.data ? (
+    <T color={c.muted}>Memuat daftar…</T>
+  ) : entries.length === 0 ? (
+    <T color={c.muted}>
+      Belum ada daftar. Unggah file di atas atau tambah satu nama.
+    </T>
+  ) : (
+    <>
+      <TextInput
+  value={search}
+  onChangeText={setSearch}
+  placeholder="Cari nama atau nomor telepon..."
+  placeholderTextColor={c.muted}
+  style={{
+    height: 44,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    color: c.text,
+    backgroundColor: c.surface,
+    fontSize: 14,
+  }}
+/>
 
-        {entry.return_flights?.length ? (
-          <Badge
-            icon={Plane}
-            label={`${entry.return_flights.length} penerbangan pulang`}
-          />
-        ) : entry.return_flight_code ? (
-          <Badge
-            icon={Plane}
-            label={`Pulang ${entry.return_flight_code}`}
-          />
-        ) : null}
+      {filteredEntries.length === 0 ? (
+        <T color={c.muted}>Tidak ada hasil pencarian.</T>
+      ) : (
+        <div style={{ maxHeight: 560, overflowY: "auto" }}>
+          {filteredEntries.map((entry) => (
+            <Row
+              key={entry.id}
+              testID="official-row"
+              style={{
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 10,
+                borderTopWidth: 1,
+                borderColor: c.border,
+                paddingVertical: 12,
+              }}
+            >
+              <View style={{ flex: 1, minWidth: 220, gap: 6 }}>
+                <T weight="bold">{entry.name}</T>
 
-        {!!entry.ticket_departure && (
-          <Badge icon={Ticket} label="Tiket berangkat" tone="gold" />
-        )}
+                <Row style={{ gap: 6, flexWrap: "wrap" }}>
+                  {entry.room ? (
+                    <Badge
+                      icon={BedDouble}
+                      label={`${entry.hotel ? `${entry.hotel} · ` : ""}${entry.room}`}
+                      tone="gold"
+                    />
+                  ) : (
+                    <Badge label="Tanpa kamar" />
+                  )}
 
-        {!!entry.ticket_return && (
-          <Badge icon={Ticket} label="Tiket pulang" tone="gold" />
-        )}
-      </Row>
+                  {entry.departure_flights?.length ? (
+                    <Badge
+                      icon={Plane}
+                      label={`${entry.departure_flights.length} penerbangan berangkat`}
+                    />
+                  ) : entry.flight_code ? (
+                    <Badge
+                      icon={Plane}
+                      label={`${entry.flight_code} · ${entry.from_code}→${entry.to_code}`}
+                    />
+                  ) : (
+                    <Badge label="Tanpa penerbangan" />
+                  )}
 
-      {!!(entry.check_in_day || entry.check_out_day) && (
-        <T size={13} color={c.muted}>
-          Masuk {entry.check_in_day} {entry.check_in_time}
-          {" · "}
-          Keluar {entry.check_out_day} {entry.check_out_time}
-        </T>
+                  {entry.return_flights?.length ? (
+                    <Badge
+                      icon={Plane}
+                      label={`${entry.return_flights.length} penerbangan pulang`}
+                    />
+                  ) : entry.return_flight_code ? (
+                    <Badge
+                      icon={Plane}
+                      label={`Pulang ${entry.return_flight_code}`}
+                    />
+                  ) : null}
+
+                  {!!entry.ticket_departure && (
+                    <Badge icon={Ticket} label="Tiket berangkat" tone="gold" />
+                  )}
+
+                  {!!entry.ticket_return && (
+                    <Badge icon={Ticket} label="Tiket pulang" tone="gold" />
+                  )}
+                </Row>
+
+                {!!(entry.check_in_day || entry.check_out_day) && (
+                  <T size={13} color={c.muted}>
+                    Masuk {entry.check_in_day} {entry.check_in_time}
+                    {" · "}
+                    Keluar {entry.check_out_day} {entry.check_out_time}
+                  </T>
+                )}
+              </View>
+
+              <Row style={{ gap: 8 }}>
+                <Button
+                  small
+                  variant="secondary"
+                  icon={Pencil}
+                  label="Ubah"
+                  accessibilityLabel={`Ubah ${entry.name}`}
+                  onPress={() => setEditing(entry)}
+                />
+
+                <Button
+                  small
+                  variant="danger"
+                  icon={Trash}
+                  label="Hapus"
+                  accessibilityLabel={`Hapus ${entry.name}`}
+                  onPress={() => setRemoving(entry)}
+                />
+              </Row>
+            </Row>
+          ))}
+        </div>
       )}
-    </View>
+    </>
+  )}
+</Card>
 
-    <Row style={{ gap: 8 }}>
-      <Button
-        small
-        variant="secondary"
-        icon={Pencil}
-        label="Ubah"
-        accessibilityLabel={`Ubah ${entry.name}`}
-        onPress={() => setEditing(entry)}
-      />
-
-      <Button
-        small
-        variant="danger"
-        icon={Trash}
-        label="Hapus"
-        accessibilityLabel={`Hapus ${entry.name}`}
-        onPress={() => setRemoving(entry)}
-      />
-    </Row>
-  </Row>
-))}
-          </div>
-        )}
-      </Card>
       {editing && (
         <EditOfficial
           entry={editing === "new" ? undefined : editing}
