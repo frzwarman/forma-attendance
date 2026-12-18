@@ -653,8 +653,17 @@ function EditOfficial({ entry, onClose, onSave }: { entry?: OfficialEntry; onClo
             {entry ? "Ubah nama" : "Tambah nama"}
           </T>
           <Field label="Nama" value={row.name} maxLength={OFFICIAL_TEXT_MAX} editable={!busy} onChangeText={(name) => setRow({ ...row, name })} />
+            <Field
+  label="Nomor Telepon"
+  value={row.phone ?? ""}
+  maxLength={32}
+  editable={!busy}
+  onChangeText={(phone) => setRow({ ...row, phone })}
+  placeholder="Contoh: 081234567890"
+/>
+
           {/* Hotel */}
-<View style={{ gap: 16 }}>
+        <View style={{ gap: 16 }}>
   <T size={14} weight="semibold">
     Informasi kamar
   </T>
