@@ -9,13 +9,26 @@ function failure(error: { code?: string; message: string }) {
   return new Error(error.message);
 }
 
-const withKey = <T extends OfficialRow>(row: T) => ({
-  ...row,
-  key: normalizeName(row.name),
-  phone: row.phone,
-  departure_flights: row.departure_flights ?? [],
-  return_flights: row.return_flights ?? [],
-});
+const withKey = <T extends OfficialRow>(row: T) => {
+  const {
+    phone_key,
+    id,
+    position,
+    ...payload
+  } = row as T & {
+    phone_key?: string;
+    id?: string;
+    position?: number;
+  };
+
+  return {
+    ...payload,
+    key: normalizeName(row.name),
+    phone: row.phone ?? "",
+    departure_flights: row.departure_flights ?? [],
+    return_flights: row.return_flights ?? [],
+  };
+};
 
 export async function fetchOfficials(): Promise<OfficialEntry[]> {
   const { data, error } = await getSupabase().from("guestbook_officials").select("*").order("position");
