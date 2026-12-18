@@ -50,15 +50,28 @@ declare
   v_row jsonb;
   v_n integer;
   v_name text;
+  v_key text;
 begin
   if not public.guestbook_is_admin() then raise exception 'Hanya admin yang dapat mengatur kamar dan penerbangan'; end if;
   if p_rows is null or jsonb_typeof(p_rows) <> 'array' then raise exception 'Daftar tidak valid'; end if;
   if jsonb_array_length(p_rows) not between 1 and 500 then raise exception 'Isi 1 sampai 500 nama'; end if;
+  if exists (
+  select 1
+  from jsonb_array_elements(p_rows) AS r(value)
+  where nullif(btrim(coalesce(r.value ->> 'phone', '')), '') is not null
+  group by public.guestbook_phone_key(
+    btrim(r.value ->> 'phone')
+  )
+  having count(*) > 1
+) then
+  raise exception 'Terdapat nomor telepon duplikat dalam file import.';
+end if;
   perform pg_advisory_xact_lock(hashtext('guestbook_officials'));
   delete from public.guestbook_officials where true;
   for v_row, v_n in select e, n from jsonb_array_elements(p_rows) with ordinality as u(e, n) loop
     v_name := btrim(coalesce(v_row ->> 'name', ''));
     if v_name = '' then raise exception 'Nama di baris % kosong', v_n; end if;
+    v_key := btrim(coalesce(v_row ->> 'key', ''));
     insert into public.guestbook_officials (
       position, key, name, phone, hotel, room, room_type, smoking, check_in_day, check_in_time, check_out_day, check_out_time,
       flight_code, flight_date, flight_time, from_code, to_code

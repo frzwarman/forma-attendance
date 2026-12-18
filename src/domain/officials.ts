@@ -244,14 +244,16 @@ export function parseOfficialsFile(rows: unknown[][]): OfficialRow[] {
     seen.set(key, line);
     const phone = text("phone");
 
-if (!phone || !/^\+?[\d\s().-]{8,32}$/.test(phone)) {
-  throw new Error(`Nomor Telepon di baris ${line} tidak valid.`);
-}
+const validPhone =
+  phone && /^\+?[\d\s().-]{8,32}$/.test(phone)
+    ? phone
+    : "";
+    
     const smoking = get("smoking").toLowerCase();
     if (!YES.has(smoking) && !NO.has(smoking)) throw new Error(`Merokok di baris ${line} harus Ya atau Tidak.`);
     const parsed: OfficialRow = {
       name,
-      phone,
+        phone: validPhone,
       hotel: text("hotel"),
       room: text("room"),
       room_type: text("room_type"),
