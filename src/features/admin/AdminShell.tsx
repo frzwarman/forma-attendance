@@ -103,7 +103,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           <View style={{ gap: 28 }}>
             <View style={{ paddingHorizontal: 6 }}>
-              <Logo width={150} />
+              <Logo width={150} height={52} />
             </View>
             <View style={{ gap: 18 }}>{nav}</View>
           </View>
@@ -121,7 +121,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <View style={{ flex: 1 }}>
       <View {...printAs("hide")} style={{ backgroundColor: c.background, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 12 }}>
         <Row style={{ justifyContent: "space-between" }}>
-          <Logo width={104} />
+          <Logo width={104} height={36} />
           <Button variant="inverse" small icon={LogOut} label="Keluar" onPress={() => void signOut()} />
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
