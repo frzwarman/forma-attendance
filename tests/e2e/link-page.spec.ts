@@ -53,3 +53,37 @@ test("an admin sets the link page's buttons, WhatsApp numbers included, and the 
   await page.getByRole("link", { name: /^E-Vote/ }).click();
   await expect(page.getByRole("heading", { name: "Rundown acara" })).toBeVisible();
 });
+
+test("the admin's logo shows without the built-in one flashing first, in a fixed box however big the image is", async ({ page }) => {
+  await installSupabaseStub(page, { settings: { logo_path: "logo-9.png" } });
+  // A tall logo, and settings that arrive late: until then no logo at all.
+  const tall = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="900"><rect width="300" height="900" fill="#c00"/></svg>',
+  );
+  await page.route("**/storage/v1/object/public/guestbook-brand/logo-9.png", (route) => route.fulfill({ contentType: "image/svg+xml", body: tall }));
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/rest/v1/guestbook_settings*", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  const sources: string[] = [];
+  await page.exposeFunction("logoSeen", (src: string) => sources.push(src));
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      for (const img of Array.from(document.querySelectorAll("img"))) if (img.src) (window as unknown as { logoSeen: (s: string) => void }).logoSeen(img.src);
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["src"] });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Selamat Datang" })).toBeVisible();
+  await expect(page.locator("img")).toHaveCount(0);
+  release();
+  const logo = page.getByRole("img", { name: "Buku Tamu" }).first();
+  await expect(logo).toHaveAttribute("src", /logo-9\.png$/);
+  expect(sources.filter((src) => /bawaslu-logo/.test(src))).toEqual([]);
+  const box = (await logo.boundingBox())!;
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([200, 72]);
+  // The buttons stay where they were: the tall logo did not push them down.
+  expect((await page.getByRole("link", { name: /^Registrasi/ }).boundingBox())!.y).toBeLessThan(400);
+});

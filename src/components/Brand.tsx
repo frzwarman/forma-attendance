@@ -50,7 +50,11 @@ export function Backdrop({ children, scrollRef }: { children: ReactNode; scrollR
 
 // "pill" places the logo on a white capsule for dark grounds; "bare" is for white surfaces.
 export function Logo({ width = 200, variant = "pill", centered = false, src: override, plain: plainOverride, height }: { width?: number; variant?: "pill" | "bare"; centered?: boolean; src?: string; plain?: boolean; height?: number }) {
-  const { settings } = useSettings();
+  const { settings, ready, failureCount } = useSettings();
+  // Until the settings arrive, an empty box of the logo's size: neither the bundled logo nor the capsule
+  // flashes before the admin's own (once a load failed, the defaults show).
+  if (!override && !ready && !failureCount)
+    return <div aria-hidden style={{ width, height: height ?? Math.round(width * 0.3), alignSelf: centered ? "center" : "flex-start" }} />;
   // height: a fixed box (width x height) that any logo shape fits into, for places with no room to grow (the admin sidebar).
   // override: a logo not saved yet, for the preview in Tampilan.
   const src = override ?? brandImageUrl(settings.logo_path) ?? bundledUri(bundled.logo);
