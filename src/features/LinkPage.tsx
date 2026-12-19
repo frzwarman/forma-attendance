@@ -17,7 +17,7 @@ export function LinkPageBody({ buttons, eventName, compact = false, logoSrc, log
   const chats = buttons.filter((button) => button.kind === "wa");
   return (
     <View style={{ flexGrow: 1, alignSelf: "stretch", alignItems: "center", gap: compact ? 16 : 28, pointerEvents: compact ? "none" : "auto" } as ViewStyle}>
-      <Logo width={compact ? 120 : 200} height={compact ? 44 : 72} centered src={logoSrc} plain={logoPlain} />
+      <Logo width={compact ? 150 : 240} height={compact ? 100 : 160} centered src={logoSrc} plain={logoPlain} />
       <View style={{ gap: 4, alignItems: "center" }}>
         <T size={compact ? 24 : 34} weight="extra" color={c.onBackground} accessibilityRole="header" style={{ textAlign: "center" }}>
           Selamat Datang

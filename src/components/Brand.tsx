@@ -58,9 +58,11 @@ export function Logo({ width = 200, variant = "pill", centered = false, src: ove
   // height: a fixed box (width x height) that any logo shape fits into, for places with no room to grow (the admin sidebar).
   // override: a logo not saved yet, for the preview in Tampilan.
   const src = override ?? brandImageUrl(settings.logo_path) ?? bundledUri(bundled.logo);
-  const image = <img alt={settings.event_name} src={src} style={{ width, height: height ?? "auto", objectFit: "contain", display: "block" }} />;
   // plain: no capsule, as set in Tampilan (the admin screens follow it too).
-  if (variant === "bare" || (plainOverride ?? settings.logo_plain)) return <div style={{ alignSelf: centered ? "center" : "flex-start" }}>{image}</div>;
+  const plain = variant === "bare" || (plainOverride ?? settings.logo_plain);
+  // Without a capsule, a logo narrower than its box sits on the left edge, in line with what is under it.
+  const image = <img alt={settings.event_name} src={src} style={{ width, height: height ?? "auto", objectFit: "contain", objectPosition: plain && !centered ? "left center" : "center", display: "block" }} />;
+  if (plain) return <div style={{ alignSelf: centered ? "center" : "flex-start" }}>{image}</div>;
   return (
     <div
       style={{

@@ -83,7 +83,7 @@ test("the admin's logo shows without the built-in one flashing first, in a fixed
   await expect(logo).toHaveAttribute("src", /logo-9\.png$/);
   expect(sources.filter((src) => /bawaslu-logo/.test(src))).toEqual([]);
   const box = (await logo.boundingBox())!;
-  expect([Math.round(box.width), Math.round(box.height)]).toEqual([200, 72]);
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([240, 160]);
   // The buttons stay where they were: the tall logo did not push them down.
   expect((await page.getByRole("link", { name: /^Registrasi/ }).boundingBox())!.y).toBeLessThan(400);
 });

@@ -101,11 +101,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
             justifyContent: "space-between",
           }}
         >
-          <View style={{ gap: 28 }}>
+          {/* On a short window the menu scrolls, so Keluar stays on screen whatever the logo's size. */}
+          <View style={{ gap: 28, flexShrink: 1, minHeight: 0 }}>
             <View style={{ paddingHorizontal: 6 }}>
-              <Logo width={150} height={52} />
+              <Logo width={200} height={96} />
             </View>
-            <View style={{ gap: 18 }}>{nav}</View>
+            <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 18 }}>
+              {nav}
+            </ScrollView>
           </View>
           <View style={{ gap: 12, paddingHorizontal: 6 }}>
             <T size={12} color="rgba(255, 255, 255, 0.6)">
@@ -121,7 +124,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <View style={{ flex: 1 }}>
       <View {...printAs("hide")} style={{ backgroundColor: c.background, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, gap: 12 }}>
         <Row style={{ justifyContent: "space-between" }}>
-          <Logo width={104} height={36} />
+          <Logo width={160} height={56} />
           <Button variant="inverse" small icon={LogOut} label="Keluar" onPress={() => void signOut()} />
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
