@@ -91,7 +91,7 @@ test("phone keys normalise formatting and the +62 prefix", async () => {
   assert.equal((await db.query("select public.guestbook_phone_key($1) as k", ["+1 415 555 0100"])).rows[0].k, "14155550100");
 });
 
-test("checking in again with the same phone or e-mail is welcomed and recorded on the one row", async () => {
+test("checking in again with the same phone is welcomed and recorded on the one row; the same e-mail with another phone is someone else", async () => {
   const first = await asRole(null, "anon", () => checkIn());
   assert.equal(first.status, "created");
   assert.equal(typeof first.created_at, "string");
@@ -101,16 +101,24 @@ test("checking in again with the same phone or e-mail is welcomed and recorded o
   assert.equal(typeof second.last_checked_in_at, "string");
   // Another name gets a check-out code too (20261214120000_guestbook_repeat_checkout_code_any_name.sql).
   assert.match(second.checkout_token, /^[0-9a-f-]{36}$/);
-  const third = await asRole(null, "anon", () => checkIn({ name: " budi santoso ", phone: "0813 0000 0000", email: "BUDI@example.test" }));
+  const third = await asRole(null, "anon", () => checkIn({ name: " budi santoso ", phone: "0812-1111-2222", email: "BUDI@example.test" }));
   assert.equal(third.status, "returning");
   // The stored name typed again: a check-out code for this visit too.
   assert.match(third.checkout_token, /^[0-9a-f-]{36}$/);
+  // Budi's e-mail with another phone: a new person, not a visit on Budi's row (20261222000000_guestbook_checkin_phone_only.sql).
+  const other = await asRole(null, "anon", () => checkIn({ name: "Ipung", phone: "0813 0000 0000", email: "BUDI@example.test" }));
+  assert.equal(other.status, "created");
   await assert.rejects(() => asUser(null, () => db.query("select * from public.guestbook_checkins"), "anon"), /permission denied/);
   await asUser(id(1), async () => {
     // The stored details stay: typing someone's number does not rename them.
-    const { rows } = await db.query("select name, phone, email, checkin_count, last_checked_in_at is not null as again from public.guestbook_checkins");
-    assert.deepEqual(rows, [{ name: "Budi Santoso", phone: "0812 1111 2222", email: "budi@example.test", checkin_count: 3, again: true }]);
+    const { rows } = await db.query("select name, phone, email, checkin_count, last_checked_in_at is not null as again from public.guestbook_checkins order by created_at");
+    assert.deepEqual(rows, [
+      { name: "Budi Santoso", phone: "0812 1111 2222", email: "budi@example.test", checkin_count: 3, again: true },
+      { name: "Ipung", phone: "0813 0000 0000", email: "BUDI@example.test", checkin_count: 1, again: false },
+    ]);
   });
+  // The tests below count on Budi's row alone.
+  await db.query("delete from public.guestbook_checkins where name = 'Ipung'");
 });
 
 test("the check-in function rejects invalid input", async () => {

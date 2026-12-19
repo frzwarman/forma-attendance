@@ -79,7 +79,7 @@ test("someone checking in again (next session) is welcomed, and their one row re
 });
 
 test("checking in again under another name than the stored one still leads to the event information", async ({ page }) => {
-  // The number is already registered as "Budi S.": the RPC sends no check-out code (it would reveal the name).
+  // The number is already registered as "Budi S.": the visit goes on that row.
   await installSupabaseStub(page, { checkins: [checkInRow({ name: "Budi S.", phone: "081211112222" })] });
   await page.goto("/registrasi");
   await fillForm(page);

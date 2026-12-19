@@ -217,17 +217,15 @@ export async function installSupabaseStub(page: Page, seed: Seed = {}): Promise<
       return json(route, { code: "PGRST202", message: "Could not find the function public.guestbook_check_in in the schema cache" }, 404);
     if (seed.legacyCheckIn && !String(body.p_address ?? "").trim()) return json(route, { code: "P0001", message: "Alamat wajib diisi" }, 400);
     const key = phoneKey(String(body.p_phone || ""));
+    // Matched by phone only (20261222000000_guestbook_checkin_phone_only.sql); a legacy server also matched the e-mail.
     const email = String(body.p_email || "").trim().toLowerCase();
-    const existing = state.checkins
-      .filter((c) => phoneKey(c.phone) === key || c.email.trim().toLowerCase() === email)
-      .sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+    const existing = state.checkins.find((c) => phoneKey(c.phone) === key || (seed.legacyCheckIn && c.email.trim().toLowerCase() === email));
     // Mirrors the RPC: a repeat check-in adds no row, it records the visit on the person's row.
     if (existing && seed.legacyCheckIn) return json(route, { status: "duplicate", created_at: existing.created_at });
     if (existing) {
       Object.assign(existing, { last_checked_in_at: new Date().toISOString(), checkin_count: (existing.checkin_count ?? 1) + 1, checked_out_at: null });
       const visit = { status: "returning", created_at: existing.created_at, last_checked_in_at: existing.last_checked_in_at };
-      if (existing.name.toLowerCase() !== String(body.p_name).trim().toLowerCase()) return json(route, visit);
-      // A new code replacing the earlier one.
+      // A new code replacing the earlier one, whatever name was typed (20261214120000_guestbook_repeat_checkout_code_any_name.sql).
       for (const [code, id] of tokens) if (id === existing.id) tokens.delete(code);
       const token = crypto.randomUUID();
       tokens.set(token, existing.id);

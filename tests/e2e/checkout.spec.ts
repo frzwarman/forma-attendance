@@ -39,6 +39,19 @@ test("a returning attendee checks out with one tap on the same phone", async ({ 
   await expect(page.getByRole("heading", { name: /Sampai jumpa/ })).toHaveCount(0);
 });
 
+test("someone checking in with a number already registered under another name is named in the goodbye, not that person", async ({ page }) => {
+  // Syaiful registered first with this number: the server records the visit on his row and names him on check-out.
+  await installSupabaseStub(page, { checkins: [checkInRow({ name: "Syaiful", phone: "082113828803", email: "syaiful@example.test" })] });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/registrasi");
+  await fillForm(page, { name: "Ipung", phone: "082113828803", email: "ipung@example.test" });
+  await page.getByRole("button", { name: "Kirim", exact: true }).click();
+  await page.getByRole("button", { name: "Lihat informasi acara", exact: true }).click();
+  await expect(page.getByText("Ipung", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Check out sekarang", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Check-out berhasil" }).getByRole("heading", { name: "Sampai jumpa, Ipung!" })).toBeVisible();
+});
+
 test("with two people checked in on one phone, the page stays for the second check-out, then leads back to the link page", async ({ page }) => {
   const budi = checkInRow({ name: "Budi Santoso" });
   const siti = checkInRow({ name: "Siti Rahma" });
