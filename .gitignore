@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+dist-demo/
+.env*
+!.env.example
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+tests/fixtures/
+.wrangler/
+.reminder-sent.json

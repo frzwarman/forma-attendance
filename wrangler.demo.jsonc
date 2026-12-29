@@ -1,0 +1,12 @@
+// The public demo on an address of its own: static files only, no worker code, no variables, no secrets.
+// Build it first (DEMO_URL=https://forma.farizwarman.id npm run demo:build), then: npx wrangler deploy -c wrangler.demo.jsonc
+{
+  "name": "forma-demo",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist-demo",
+    // an unknown path opens the hall
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "forma.farizwarman.id", "custom_domain": true }]
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forma: stand in the hall</title>
+<meta name="description" content="Check in with a name, vote, and watch 87 other phones answer on the big screen. The real app, an invented event. Nothing you type leaves this browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#04060a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forma">
+<meta property="og:title" content="Forma: stand in the hall">
+<meta property="og:description" content="Check in with a name, vote, and watch 87 other phones answer on the big screen. The real app, an invented event.">
+<meta property="og:image" content="/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark hall. On the big screen four bands show a live vote, the leading one in red, in front of a crowd holding up phones.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/forma-mark.svg">
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/hall.css">
+</head>
+<body class="waiting" data-step="in" data-sheet="up">
+<header>
+  <img src="/forma-logo-white.svg" alt="Forma" width="300" height="100">
+  <p><b>The real app, an invented event.</b> <span>Nothing you type leaves this browser.</span></p>
+  <nav aria-label="Demo"><button type="button" id="again">Start again</button><a href="https://github.com/frzwarman/forma-attendance/tree/showcase">Code</a></nav>
+</header>
+<main>
+  <h1 class="unseen">Forma: check in, vote and stand in the hall</h1>
+  <section class="yours" aria-label="Your phone"><i class="red" aria-hidden="true"></i><div>
+    <!-- Your phone while the app in it loads: the app's first form, laid out as the app does it. frame.js hands on what you type here. -->
+    <div id="early">
+      <img src="/forma-logo.svg" alt="" width="300" height="80"><b>Guest book</b><p>Any name will do. Nothing leaves this browser.</p>
+      <div><b>Check-in</b><p>It takes less than a minute.</p><b>About you</b><label>Name<input autocomplete="name" placeholder="Any name will do"></label><em>Opening the guest book…</em></div>
+    </div>
+    <iframe name="phone" title="Your phone"></iframe></div></section>
+  <div class="hall">
+    <div class="set">
+      <div class="room" aria-hidden="true"><picture><source media="(max-aspect-ratio: 1/1)" srcset="/hall/tall-room.webp"><img src="/hall/wide-room.webp" alt=""></picture><i class="red"></i></div>
+      <div class="glow" aria-hidden="true"><i></i><i class="red"></i><i class="white"></i></div>
+      <section class="wall" aria-label="The big screen in the hall">
+        <!-- The wall as the app draws it (src/features/admin/HasilEVote.tsx), so it is there at once: your question before its first vote, and over it the one that ends as you come in. -->
+        <div class="poster" aria-hidden="true">
+          <div><b>How should we sit tomorrow?<small>One phone, one vote.</small></b><em>Vote open</em></div>
+          <ol><li>Round tables<b>0<small> · 0%</small></b></li><li>Classroom<b>0<small> · 0%</small></b></li><li>Theatre<b>0<small> · 0%</small></b></li><li>U-shape<b>0<small> · 0%</small></b></li></ol>
+          <p>● 0 voted so far · live</p>
+        </div>
+        <iframe name="stage" title="The big screen in the hall"></iframe>
+        <div class="poster" id="film" aria-hidden="true">
+          <div><b>What do we watch tonight?<small>One phone, one vote.</small></b><em>Vote open</em></div>
+          <ol><li class="first" style="--s:.41">Aliens<b>20<small> · 41%</small></b></li><li style="--s:.14">Ghosts<b>7<small> · 14%</small></b></li><li style="--s:.39">Sharks<b>19<small> · 39%</small></b></li><li style="--s:.06">Robots<b>3<small> · 6%</small></b></li></ol>
+          <p>● 49 voted so far · live</p>
+        </div>
+        <span class="you" aria-hidden="true">You</span>
+      </section>
+      <div class="crowd" aria-hidden="true"><picture><source media="(max-aspect-ratio: 1/1)" srcset="/hall/tall-crowd.webp"><img src="/hall/wide-crowd.webp" alt=""></picture><i class="red"></i><i class="white"></i></div>
+      <div class="lights" aria-hidden="true"></div>
+    </div>
+  </div>
+  <footer>
+    <p id="line" role="status">Forma runs the room at an event: check in, vote, draw. <small>The hall is choosing tonight's film.</small></p>
+    <button type="button" id="next" hidden></button>
+    <ol id="marks" aria-label="The evening">
+      <li><button type="button" value="in" aria-current="step">Check in</button></li>
+      <li><button type="button" value="vote">Vote</button></li>
+      <li><button type="button" value="draw">Draw</button></li>
+      <li><button type="button" value="report">Report</button></li>
+    </ol>
+  </footer>
+</main>
+<div class="sky" aria-hidden="true"></div>
+<noscript><p class="off">The hall needs JavaScript.</p></noscript>
+<script src="/race.js"></script>
+<script src="/backend.js"></script>
+<script src="/hall.js"></script>
+</body>
+</html>

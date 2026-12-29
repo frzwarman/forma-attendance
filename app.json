@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Buku Tamu",
+    "slug": "forma",
+    "scheme": "forma",
+    "version": "1.0.0",
+    "icon": "./assets/brand/app-icon.png",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Buku Tamu",
+      "lang": "id",
+      "themeColor": "#00243f",
+      "favicon": "./assets/brand/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-asset"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.forma.workforce",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.forma.workforce",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-icon.png",
+        "backgroundColor": "#1D1B1A"
+      }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      }
+    }
+  }
+}

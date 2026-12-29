@@ -1,0 +1,218 @@
+/* The hall around the app: a rendered room and crowd (scripts/demo-hall.py), the wall and your phone as two frames.
+   Everything in .set is measured in widths of the wall, as the pictures and hall/*.json are. */
+@font-face { font-family: "Plus Jakarta Sans"; src: url(/fonts/plus-jakarta-sans-latin.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+:root {
+  --black: #04060a; --paper: #f4f2ec; --grey: #b9c0ca; --red: #ec1c24; --navy: #00243f;
+  --out: cubic-bezier(0.23, 1, 0.32, 1); --both: cubic-bezier(0.77, 0, 0.175, 1); --sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --pw: clamp(320px, 20vw + 84px, 390px); /* your phone, never narrower than one */
+  --ph: min(844px, 100dvh - 104px);
+  --w: min(100vw - var(--pw) - 84px, 68dvh * 16 / 9); /* the wall */
+  --h: calc(var(--w) * 9 / 16);
+  --x: calc((100vw - var(--w) - var(--pw) - 34px) / 2);
+  --y: 74px;
+  --k: 1; /* the scale of the wall's page, set in hall.js */
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--black); }
+body { color: var(--paper); font: 500 15px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, a { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.off { position: fixed; inset: auto 0 40% 0; z-index: 9; text-align: center; font-size: 20px; }
+
+header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; gap: 20px; height: 74px; padding: 0 calc(var(--x) - 2px); }
+header img { width: auto; height: 32px; }
+header p { color: var(--grey); }
+header b { color: var(--paper); font-weight: 600; }
+header nav { display: flex; gap: 8px; margin-left: auto; }
+header nav > * { display: grid; place-items: center; min-height: 44px; padding: 0 12px; color: var(--grey); font-weight: 600; text-decoration: none; }
+
+/* ---------- the room ---------- */
+.hall { position: fixed; inset: 0; overflow: clip; }
+.hall::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(rgb(4 6 10 / 0.66), transparent calc(var(--y) * 1.1)), linear-gradient(90deg, var(--black) calc(var(--x) - var(--w) * 0.12), transparent var(--x)), linear-gradient(transparent min(var(--y) + var(--h) + var(--w) * 0.09, 100dvh - 190px), rgb(4 6 10 / 0.8) calc(100dvh - 90px), var(--black)); }
+.set { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.set > * { position: absolute; }
+.room { left: -12%; top: calc(var(--w) * -0.15); width: 187%; }
+.room img, .crowd img { display: block; width: 100%; height: auto; }
+.room { isolation: isolate; }
+.room .red { position: absolute; inset: 0; background: #c1121b; mix-blend-mode: color; }
+.glow, .glow i { inset: 0; }
+.glow i { transition: opacity 1.2s linear; position: absolute; border-radius: 4px; box-shadow: 0 0 calc(var(--w) * 0.09) calc(var(--w) * 0.006) rgb(66 160 255 / 0.42), 0 0 calc(var(--w) * 0.3) rgb(40 122 225 / 0.2); }
+.glow .red { box-shadow: 0 0 calc(var(--w) * 0.1) calc(var(--w) * 0.006) rgb(236 28 36 / 0.5), 0 0 calc(var(--w) * 0.32) rgb(236 28 36 / 0.24); }
+.glow .white { box-shadow: 0 0 calc(var(--w) * 0.1) calc(var(--w) * 0.006) rgb(233 240 250 / 0.5), 0 0 calc(var(--w) * 0.32) rgb(200 220 250 / 0.22); }
+.crowd { --crowd: url(/hall/wide-crowd.webp); --light: url(/hall/wide-light.webp); left: -12%; top: calc(100% - var(--w) * 0.03); width: 187%; aspect-ratio: 187 / 45; pointer-events: none; }
+/* The hall in another light: the same crowd rendered in white light, tinted, over the crowd in the dark. Half size, as light is soft. */
+.crowd i { position: absolute; inset: 0; width: 50%; height: 50%; transform: scale(2); transform-origin: 0 0; background: #0b0205; -webkit-mask: var(--crowd) 0 0 / 100% 100%; mask: var(--crowd) 0 0 / 100% 100%; }
+.crowd i::after { content: ""; position: absolute; inset: 0; background: #ff2630; -webkit-mask: var(--light) 0 0 / 100% 100%; mask: var(--light) 0 0 / 100% 100%; }
+.crowd .white { background: #05070b; }
+.crowd .white::after { background: #dfeaff; }
+.red, .white { opacity: 0; will-change: opacity; transition: opacity 1.2s linear; }
+
+/* ---------- the wall ---------- */
+.wall { inset: 0; overflow: clip; border-radius: 4px; background: var(--navy); container-type: size; }
+.wall iframe { position: absolute; inset: 0; width: calc(100% / var(--k) + 2px); height: calc(100% / var(--k) + 2px); /* no white half pixel at its edge */ border: 0; transform: scale(var(--k)); transform-origin: 0 0; opacity: 0; transition: opacity 0.35s; }
+.wall iframe.shown { opacity: 1; }
+.wall iframe[tabindex="-1"] { pointer-events: none; }
+.poster { position: absolute; inset: 0; display: flex; flex-direction: column; gap: min(2.4cqw, 3.5cqh); padding: 3.5cqh 6cqw; background: radial-gradient(75% 110% at 21% 3%, #3d9dfd, #2b78cb 24%, #0f4677 52%, var(--navy) 84%); }
+.poster > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 2cqw; }
+.poster > div b { font-size: max(22px, 4.2cqw); font-weight: 800; line-height: 1.1; }
+.poster > div small { display: block; margin-top: 0.8cqw; font-size: max(13px, 1.7cqw); font-weight: 500; line-height: normal; color: rgb(255 255 255 / 0.76); }
+.poster em { padding: 0.6cqw 1.6cqw; border-radius: 99px; background: #8ce99a; color: #0b3d1a; font: 700 max(12px, 1.5cqw) / 1.4 inherit; font-size: max(12px, 1.5cqw); font-style: normal; font-weight: 700; white-space: nowrap; }
+.poster ol { flex: 1; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: min(2.4cqw, 2.475cqh); padding: 0; list-style: none; }
+.poster li { position: relative; z-index: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 2.6cqw; border-radius: min(1.2cqw, 2cqh); overflow: clip; background: rgb(0 22 42 / 0.72); font-size: max(13px, min(5.6cqw, 7.26cqh)); font-weight: 700; line-height: 1.25; }
+.poster li b { font-size: max(18px, min(11cqw, 12.21cqh)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.poster li small { font-size: 0.46em; font-weight: 600; letter-spacing: 0; }
+.poster p { font-size: max(13px, 1.7cqw); font-weight: 600; line-height: normal; color: #8ce99a; }
+/* a band's bar, and the leader's red over it */
+.poster li::before, .poster li::after { content: ""; position: absolute; z-index: -1; inset: 0; background: rgb(108 172 238 / 0.38); transform: scaleX(var(--s, 0)); transform-origin: 0 0; transition: transform 0.3s linear, opacity 0.3s linear; }
+.poster li::after { background: #e51921; opacity: 0; }
+.poster .first::after { opacity: 1; }
+.over em { background: rgb(255 255 255 / 0.2); color: #fff; }
+.over li:not(.first) { color: rgb(255 255 255 / 0.7); }
+.over li:not(.first)::before { opacity: 0.5; }
+/* the band you voted for, on your own view of the wall only */
+.you { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 0.35em; padding: 0.28em 0.7em 0.28em 0.32em; border-radius: 99px; background: #fff; color: var(--navy); font-size: max(13px, 3.4cqh); font-weight: 800; line-height: 1.2; opacity: 0; pointer-events: none; transition: opacity 0.3s, scale 0.45s var(--out); scale: 0.8; }
+.you::before { content: ""; width: 1.1em; height: 1.1em; border-radius: 50%; background: radial-gradient(var(--red) 26%, transparent 30%) , #fff; box-shadow: inset 0 0 0 0.2em var(--navy); }
+.you.on { opacity: 1; scale: 1; }
+
+/* ---------- 87 phones ---------- */
+.lights { z-index: 2; left: 0; top: 100%; width: 100%; pointer-events: none; }
+.lights i { position: absolute; translate: -50% -50%; aspect-ratio: 48 / 100; border-radius: 12%; background: linear-gradient(#4b82c4, #1b3f6c); }
+.lights b { position: absolute; inset: -6%; border-radius: inherit; background: #f2f8ff; box-shadow: 0 0 0.9vw 0.16vw rgb(120 190 255 / 0.85); opacity: 0; }
+.counted .lights b { opacity: 1; }
+.lights .low { opacity: 0; }
+/* one phone to go: this one */
+.lights .last { box-shadow: 0 0 0 2px #ff4a51, 0 0 18px 7px rgb(255 48 56 / 0.85); }
+.sky { position: fixed; inset: 0; z-index: 4; overflow: clip; pointer-events: none; }
+.sky i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 20px 6px rgb(140 200 255 / 0.9); opacity: 0; }
+.sky .mine { left: -11px; top: -11px; width: 22px; height: 22px; box-shadow: 0 0 44px 18px rgb(255 90 96 / 0.95); }
+
+/* ---------- your phone ---------- */
+.yours { position: fixed; z-index: 3; left: calc(var(--x) + var(--w) + 34px); top: var(--y); width: var(--pw); height: var(--ph); padding: 9px; border-radius: 54px; background: linear-gradient(100deg, #8cc4ff, #33414f 7%, #10141a 22%, #0b0e13 80%, #262d37); box-shadow: -10px 10px 90px -20px rgb(63 162 255 / 0.55), 0 40px 90px rgb(0 0 0 / 0.7); }
+.yours > .red { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, #ff6a70, #5a1216 8%, #14090b 24%, #0b0709 80%, #371316); box-shadow: -10px 10px 90px -10px rgb(236 28 36 / 0.6); }
+.yours > div { position: relative; height: 100%; padding: 0; overflow: clip; border-radius: 45px; background: var(--navy); box-shadow: 0 0 0 5px #05070a; }
+.yours iframe { display: block; width: 100%; height: 100%; border: 0; transition: opacity 0.25s; }
+/* its first form until the app is there: the app's own measures, so nothing moves under your fingers */
+#early { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; padding: 44px 20px 0; background: radial-gradient(75% 110% at 71% 5%, #3d9dfd, #2b78cb 24%, #0f4677 52%, var(--navy) 84%); color: #fff; }
+#early + iframe { opacity: 0; }
+#early img { box-sizing: content-box; width: 46%; height: auto; padding: 9px 14px; border-radius: 99px; background: #fff; }
+#early b { margin-top: 18px; font: 800 34px/39px "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -0.6px; }
+#early p { margin-top: 8px; font: 400 16px/24px "Plus Jakarta Sans", system-ui, sans-serif; color: rgb(255 255 255 / 0.74); }
+#early div { flex: 1; margin-top: 28px; padding: 21px; border-radius: 16px 16px 0 0; background: #fff; color: #1e1e1e; }
+#early div b { display: block; margin: 0; font-size: 22px; line-height: 33px; letter-spacing: normal; }
+#early div p { margin: 4px 0 22px; font-size: 14px; line-height: 21px; color: rgb(30 30 30 / 0.65); }
+#early div p + b { margin-bottom: 22px; font-size: 17px; font-weight: 700; line-height: 26px; }
+#early label { display: block; font-size: 14px; font-weight: 600; line-height: 21px; }
+#early input { display: block; width: 100%; height: 46px; margin-top: 7px; padding: 11px 14px; border: 1px solid rgb(0 36 63 / 0.14); border-radius: 10px; background: rgb(0 36 63 / 0.04); color: inherit; font: 400 16px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; }
+#early input::placeholder { color: #757575; }
+#early input:focus-visible { outline: 3px solid #e51921; outline-offset: 2px; }
+#early em { position: absolute; left: 41px; right: 41px; bottom: 12px; height: 54px; border-radius: 99px; background: rgb(0 36 63 / 0.08); color: #4b5563; font-size: 16px; font-style: normal; font-weight: 600; line-height: 54px; text-align: center; }
+/* a shorter frame starts further down the form, as start() in frame.js makes it: at "About you", or at the name itself */
+@media (max-height: 822px), (max-aspect-ratio: 1/1) { #early { padding-top: 0; } #early > :not(div), #early div > :is(b:first-child, p) { display: none; } #early div { margin: 0; border-radius: 0; } }
+@media (max-height: 551px), (max-aspect-ratio: 1/1) { #early div { padding-top: 13px; } #early div b { display: none; } }
+
+/* ---------- what happens, and where you are ---------- */
+footer { position: fixed; z-index: 5; left: var(--x); bottom: 14px; width: var(--w); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 24px; }
+#line { min-height: 1.3em; font-size: clamp(20px, 1.85vw, 30px); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; text-shadow: 0 1px 14px #000; }
+#line small { font-size: 0.72em; font-weight: 500; color: var(--grey); white-space: nowrap; }
+[data-step="in"] #line small, #line.big small { display: block; }
+/* the result, to be read from the back row */
+#line.big { font-size: clamp(34px, 4.2vw, 64px); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; }
+#line.big small { margin-top: 0.3em; font-size: clamp(18px, 1.9vw, 30px); letter-spacing: 0; }
+#next { min-height: 48px; padding: 0 24px; border-radius: 99px; background: #fff; color: var(--navy); font-size: 16px; font-weight: 700; white-space: nowrap; transition: transform 0.16s ease-out; }
+#next:active { transform: scale(0.97); }
+#marks { grid-column: 1 / -1; display: flex; gap: 6px; padding: 0; list-style: none; margin-left: -10px; }
+#marks button { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px 0 10px; color: var(--grey); font-size: 14px; font-weight: 600; }
+/* a strip of tape on the floor for every place to stand */
+#marks button::before { content: ""; width: 20px; height: 6px; rotate: -5deg; background: currentColor; opacity: 0.55; clip-path: polygon(0 12%, 4% 0, 100% 6%, 96% 38%, 100% 70%, 97% 100%, 3% 92%, 0 60%, 4% 40%); }
+#marks li:nth-child(even) button::before { rotate: 4deg; }
+#marks [aria-current] { color: #fff; }
+#marks [aria-current]::before { background: var(--red); opacity: 1; }
+@media (hover: hover) and (pointer: fine) { header nav > :hover, #marks button:hover { color: #fff; } }
+
+/* ---------- upright screens: the phone in your hand is the phone ---------- */
+@media (max-aspect-ratio: 1/1) {
+  /* at the door the sheet is as high as a name and a button; the hall has the rest */
+  :root { --bar: calc(46px + env(safe-area-inset-bottom)); --row: 66px; --rise: 200px; --w: 100vw; --x: 0px; --y: 52px; --h: max(50vw, min(82vw, 100dvh - var(--y) - var(--bar) - var(--rise) - 170px)); }
+  .tall { --h: min(110vw, 100dvh - var(--y) - var(--bar) - 190px); }
+  .tall[data-step="report"] { --h: calc(100dvh - var(--y) - var(--bar) - 72px); }
+  header { height: 52px; gap: 10px; padding: 0 4px 0 12px; }
+  header img { height: 20px; }
+  header p { font-size: 12px; line-height: 1.35; white-space: nowrap; }
+  header b { display: block; }
+  header nav button { display: none; }
+  header nav a { padding: 0 7px; font-size: 13px; }
+  .hall::after { background: linear-gradient(rgb(4 6 10 / 0.7) var(--y), transparent var(--y)), linear-gradient(transparent calc(var(--y) + var(--h) + 24vw), rgb(4 6 10 / 0.84) calc(100dvh - var(--bar) - 70px), var(--black)); }
+  .room { left: -6%; top: -24vw; width: 112%; }
+  .crowd { --crowd: url(/hall/tall-crowd.webp); --light: url(/hall/tall-light.webp); left: -6%; width: 112%; aspect-ratio: 112 / 95; }
+  .wall, .glow i { border-radius: 0; }
+  .lights b { box-shadow: 0 0 6px 1px rgb(120 190 255 / 0.85); }
+  .yours { left: 0; right: 0; top: auto; bottom: var(--bar); width: auto; height: var(--rise); padding: 0; border-radius: 24px 24px 0 0; background: none; box-shadow: 0 -16px 50px rgb(0 0 0 / 0.75); transition: transform 0.5s var(--sheet), visibility 0.5s; }
+  .yours > .red { display: none; }
+  .yours > div { border-radius: inherit; box-shadow: none; }
+  [data-sheet="up"] .yours iframe { width: calc(100% + 42px); margin-left: -21px; } /* the card in it, from edge to edge */
+  #early { padding: 0; }
+  #early div { width: min(100%, 558px); margin: 0 auto; padding: 13px 28px 0; }
+  #early em { left: max(28px, 50% - 251px); right: max(28px, 50% - 251px); }
+  [data-sheet="tall"] .yours { height: min(560px, 100dvh - var(--y) - var(--bar) - 84px); }
+  /* checked in: what the line says, and the way on, stand under your card */
+  [data-step="in"][data-sheet="tall"] .yours { bottom: calc(var(--bar) + var(--row)); height: min(560px, 100dvh - var(--y) - var(--bar) - var(--row) - 24px); }
+  [data-step="in"][data-sheet="tall"] footer { grid-template-columns: 1fr auto; row-gap: 0; }
+  [data-step="in"][data-sheet="tall"] #line { min-height: var(--row); align-content: center; }
+  [data-sheet="down"] .yours { transform: translateY(110%); visibility: hidden; }
+  footer { left: 0; right: 0; bottom: 0; width: auto; grid-template-columns: 1fr; gap: 12px; padding: 0 16px env(safe-area-inset-bottom); justify-items: start; }
+  #line { font-size: 22px; }
+  #line.big { font-size: min(36px, 9.2vw); }
+  .poster p { display: none; }
+  [data-step="in"] #line { font-size: min(19px, 5vw); }
+  [data-step="report"] #line { font-size: min(16px, 4.1vw); }
+  [data-step="report"] .lights { display: none; }
+  [data-step="report"] .hall::after, [data-step="in"][data-sheet="tall"] .hall::after { background: linear-gradient(transparent calc(100dvh - var(--bar) - 74px), var(--black) calc(100dvh - var(--bar) - 70px)); }
+  [data-sheet="up"] .hall::after { background: linear-gradient(rgb(4 6 10 / 0.7) var(--y), transparent var(--y)), linear-gradient(transparent calc(100dvh - var(--bar) - var(--rise) - 150px), rgb(4 6 10 / 0.86) calc(100dvh - var(--bar) - var(--rise) - 50px)); }
+  [data-step="report"] footer { grid-template-columns: 1fr auto; }
+  [data-step="report"] #line small { display: none; }
+  [data-sheet="up"] #line { position: fixed; left: 16px; right: 16px; bottom: calc(var(--bar) + var(--rise) + 9px); }
+  [data-step="vote"][data-sheet="tall"] #line { position: absolute; clip-path: inset(50%); } /* read out, not shown: the ballot is over it */
+  #marks { justify-self: stretch; justify-content: space-between; gap: 0; margin: 0 -8px; background: var(--black); }
+  #marks button { gap: 7px; min-height: 46px; padding: 0 7px; font-size: 13px; }
+  #marks button::before { width: 13px; height: 5px; }
+}
+/* ---------- a phone on its side: the hall on the left, your phone's page on the right, both as high as they can be ---------- */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  :root { --y: 44px; --pw: clamp(260px, 36vw, 340px); --ph: calc(100dvh - var(--y)); --w: min(100vw - var(--pw) - 28px, (100dvh - 150px) * 16 / 9); --x: calc((100vw - var(--w) - var(--pw)) / 2); }
+  header { height: 44px; gap: 14px; }
+  header img { height: 20px; }
+  header p { font-size: 12px; white-space: nowrap; }
+  header nav > * { padding: 0 8px; font-size: 13px; }
+  .hall::after { background: linear-gradient(90deg, var(--black) calc(var(--x) - var(--w) * 0.12), transparent var(--x), transparent 70%, var(--black) 92%), linear-gradient(transparent calc(var(--y) + var(--h)), rgb(4 6 10 / 0.84) calc(100dvh - 84px), var(--black)); }
+  .yours { left: auto; right: 0; padding: 0; border-radius: 16px 0 0; background: none; }
+  .yours > .red { display: none; }
+  .yours > div { border-radius: inherit; box-shadow: none; }
+  footer { bottom: 0; gap: 0 16px; }
+  #line { font-size: 16px; line-height: 1.25; }
+  #line.big { font-size: 20px; }
+  #line.big small { font-size: 14px; }
+  #next { min-height: 44px; }
+}
+@media (max-width: 374px) { header { gap: 8px; padding: 0 2px 0 8px; } header img { height: 18px; } header nav a { padding: 0 6px; } }
+@media (max-width: 343px) { header nav { display: none; } }
+
+/* ---------- the wall comes on, its light reaches the crowd; then the hall waits, and here and there a phone lights up ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .wall::before, .wall::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; height: 50.5%; background: #010203; transform: scaleY(0); animation: open 0.75s 0.12s var(--both) backwards; }
+  .wall::before { top: 0; transform-origin: top; }
+  .wall::after { bottom: 0; transform-origin: bottom; }
+  .room, .glow, .crowd { animation: up 0.9s 0.35s ease-out backwards; }
+  .yours { animation: rise 0.9s 0.3s var(--out) backwards; }
+  .lights i { animation: wake 0.5s calc(0.8s + var(--n) * 9ms) var(--out) backwards; }
+  .waiting .lights b { animation: glance 11s calc(1.6s + var(--r) * 11s) infinite; }
+  .lights .last { animation: throb 0.7s ease-in-out infinite alternate; }
+  .crowd, .lights, .room { transition: translate 0.7s var(--out); }
+}
+@keyframes open { from { transform: none; } }
+@keyframes up { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(9vh); opacity: 0; } }
+@keyframes wake { from { opacity: 0; scale: 0.4; } }
+@keyframes throb { to { scale: 1.3; } }
+@keyframes glance { 3%, 13% { opacity: 0.62; } 17% { opacity: 0; } }
